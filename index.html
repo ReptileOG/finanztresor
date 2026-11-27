@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-POPKOM/He0oFBaBTMrDDvWH0+p9lvRrebVy5Yrv5Bm4='; style-src 'sha256-sgR6ea5UndmRQAw3M7x5P94cK1U25Ikvlpb2afeOBOs='; img-src 'self' data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types ft-sw">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+NL4+EdnmN2/127vSOzd7VIESdrBcMqPi29qDmxIxH0='; style-src 'sha256-+3zOT8cUTkJPneNLHQMMmOVjXu3wjSu/L/1Es96Xvgw='; img-src 'self' data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types ft-sw">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -319,6 +319,21 @@ ul.prose { padding-left: 18px; margin-top: 10px; }
   #toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
   input:not([type=checkbox]):not([type=color]), select, textarea { font-size: 16px; }
 }
+
+/* passphrase generator */
+.gen { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.gen-out { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border-radius: var(--radius-s); background: var(--accent-soft); font-size: 12.5px; color: var(--muted); }
+.gen-out code { font: 600 15px/1.3 ui-monospace, Consolas, monospace; color: var(--text); word-break: break-all; user-select: all; }
+
+/* passkey */
+.pk-box { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--surface-2); }
+.pk-box.on { border-color: color-mix(in srgb, var(--pos) 40%, transparent); background: var(--pos-soft); }
+.pk-head { display: flex; gap: 12px; align-items: flex-start; }
+.pk-head > .ic { width: 26px; height: 26px; color: var(--accent); margin-top: 2px; }
+.pk-box.on .pk-head > .ic { color: var(--pos); }
+.pk-head div { display: flex; flex-direction: column; gap: 3px; }
+.twofa-badge { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 4px auto 0; padding: 5px 12px; border-radius: 999px; background: var(--pos-soft); color: var(--pos); font-size: 12.5px; font-weight: 600; }
+.twofa-badge .ic { width: 15px; height: 15px; }
 </style>
 </head>
 <body>
@@ -391,6 +406,7 @@ const seq = () => Date.now() * 1000 + (_seq++ % 1000);
 const pad = n => String(n).padStart(2, '0');
 function iso(y, m, d) {
   if (!(y > 1900 && y < 2200) || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  if (new Date(Date.UTC(y, m - 1, d)).getUTCDate() !== d) return null; // rejects 31.02. etc.
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 function today() { const d = new Date(); return iso(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
@@ -409,11 +425,12 @@ function parseDate(str) {
   const t = String(str || '').trim();
   let m;
   if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return iso(+m[1], +m[2], +m[3]);
-  if ((m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/))) { let y = +m[3]; if (y < 100) y += 2000; return iso(y, +m[2], +m[1]); }
+  if ((m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})(?!\d)/))) { let y = +m[3]; if (m[3].length === 2) y += 2000; return iso(y, +m[2], +m[1]); }
   return null;
 }
 
 // ===== Money (integer cents everywhere) =====
+const MAX_CENTS = 1e13; // 100 Mrd. pro Buchung
 let NF, NFC;
 function setCurrency(c) {
   NF = new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
@@ -438,7 +455,8 @@ function parseMoney(str) {
   else if (ld > -1 && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   if (!/^\d*\.?\d*$/.test(t) || t === '' || t === '.') return NaN;
   const v = Math.round(parseFloat(t) * 100);
-  return neg ? -v : v;
+  if (!Number.isSafeInteger(v) || v > MAX_CENTS) return NaN; // absurd values would corrupt all sums
+  return neg && v ? -v : v;
 }
 function M(c, cls) { return h('span', { class: 'money ' + (cls || '') }, money(c)); }
 function signCls(c) { return c < 0 ? 'neg' : c > 0 ? 'pos' : ''; }
@@ -482,12 +500,21 @@ function decodeText(buf) {
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // ===== Encrypted vault =====
-// Master password -> PBKDF2-SHA256 (600.000 Iterationen, 128-bit Salt) -> AES-256-GCM key (non-extractable).
-// The entire dataset is encrypted as one blob with a fresh random 96-bit IV on every save.
-// Only ciphertext ever touches IndexedDB. The key lives only in memory and is dropped on lock.
+// Factor 1 – Master password: PBKDF2-SHA256, 2.000.000 iterations, 128-bit salt.
+// Factor 2 (optional) – Passkey: WebAuthn PRF extension. The device's secure hardware (TPM / Secure Enclave /
+//   security key) computes HMAC(device secret, prfSalt). That 256-bit value never exists without the
+//   physical authenticator + user verification (PIN / fingerprint / face).
+// With a passkey, key = HKDF-SHA256(pwBits ‖ prfOutput) → a stolen ciphertext copy is useless without
+// BOTH the password and the hardware. Data: AES-256-GCM, fresh random 96-bit IV per save, key in RAM only.
+const b64e = u8 => { let str = ''; for (let i = 0; i < u8.length; i += 0x8000) str += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(str); };
+const b64d = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+const utf8 = s => new TextEncoder().encode(s);
+
 const Vault = (() => {
-  const DB = 'finanztresor', STORE = 'kv', ITER = 600000;
-  const AAD = new TextEncoder().encode('finanztresor/v1');
+  // 2.000.000 Iterationen (> 3x OWASP-Minimum). Ältere Tresore werden beim Entsperren automatisch hochgestuft.
+  const DB = 'finanztresor', STORE = 'kv', ITER = 2000000;
+  const AAD = utf8('finanztresor/v1');
+  const HKDF_INFO = utf8('finanztresor/v2 password+passkey-prf');
   let key = null, kdf = null, queue = Promise.resolve(), dbp = null;
 
   function db() {
@@ -514,55 +541,76 @@ const Vault = (() => {
       tx.onabort = () => rej(tx.error || new Error('Schreibvorgang abgebrochen'));
     });
   }
-  const b64 = u8 => { let str = ''; for (let i = 0; i < u8.length; i += 0x8000) str += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(str); };
-  const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
-  async function derive(pw, p) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(p.salt), iterations: p.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  async function derive(pw, p, prfOut) {
+    const pwKey = await crypto.subtle.importKey('raw', utf8(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveKey', 'deriveBits']);
+    const pb = { name: 'PBKDF2', hash: 'SHA-256', salt: b64d(p.salt), iterations: p.iter };
+    const aes = { name: 'AES-GCM', length: 256 };
+    if (!p.prf) return crypto.subtle.deriveKey(pb, pwKey, aes, false, ['encrypt', 'decrypt']);
+    if (!(prfOut instanceof Uint8Array) || prfOut.length < 32) throw new Error('Das Passkey-Geheimnis fehlt.');
+    const pwBits = new Uint8Array(await crypto.subtle.deriveBits(pb, pwKey, 256));
+    const ikm = new Uint8Array(64); ikm.set(pwBits, 0); ikm.set(prfOut.subarray(0, 32), 32); pwBits.fill(0);
+    const hk = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']); ikm.fill(0);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: b64d(p.salt), info: HKDF_INFO }, hk, aes, false, ['encrypt', 'decrypt']);
   }
-  const newKdf = () => ({ alg: 'PBKDF2-SHA256', iter: ITER, salt: b64(crypto.getRandomValues(new Uint8Array(16))) });
+  const newKdf = prf => Object.assign({ alg: prf ? 'PBKDF2-SHA256+WebAuthn-PRF/HKDF-SHA256' : 'PBKDF2-SHA256', iter: ITER, salt: b64e(crypto.getRandomValues(new Uint8Array(16))) }, prf ? { prf } : {});
   async function seal(k, p, obj) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 }, k, new TextEncoder().encode(JSON.stringify(obj))));
-    return { v: 1, cipher: 'AES-256-GCM', kdf: p, iv: b64(iv), ct: b64(ct) };
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 }, k, utf8(JSON.stringify(obj))));
+    return { v: 1, cipher: 'AES-256-GCM', kdf: p, iv: b64e(iv), ct: b64e(ct) };
   }
   async function unseal(k, env) {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv), additionalData: AAD, tagLength: 128 }, k, unb64(env.ct));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv), additionalData: AAD, tagLength: 128 }, k, b64d(env.ct));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-  const validEnv = e => !!e && e.v === 1 && e.kdf && typeof e.kdf.salt === 'string' && Number.isInteger(e.kdf.iter)
-    && e.kdf.iter >= 100000 && e.kdf.iter <= 10000000 && typeof e.iv === 'string' && typeof e.ct === 'string';
+  const validPrf = p => p === undefined || (!!p && typeof p === 'object' && typeof p.credId === 'string' && p.credId.length > 0 && p.credId.length <= 1400
+    && typeof p.prfSalt === 'string' && p.prfSalt.length === 44 && typeof p.rpId === 'string' && p.rpId.length > 0 && p.rpId.length <= 253);
+  const validEnv = e => !!e && e.v === 1 && !!e.kdf && typeof e.kdf.salt === 'string' && Number.isInteger(e.kdf.iter)
+    && e.kdf.iter >= 100000 && e.kdf.iter <= 5000000 && e.kdf.salt.length <= 64 && validPrf(e.kdf.prf)
+    && typeof e.iv === 'string' && e.iv.length === 16 && typeof e.ct === 'string';
+  const wrongErr = () => { const e = new Error('Falsches Passwort'); e.wrong = true; return e; };
 
   return {
     async exists() { return !!(await get('vault')); },
-    async create(pw, state) { const p = newKdf(); const k = await derive(pw, p); await put('vault', await seal(k, p, state)); key = k; kdf = p; },
-    async unlock(pw) {
+    /** Public, non-secret info needed before unlocking (is a passkey required?). */
+    async info() { const e = await get('vault'); return e ? { valid: validEnv(e), prf: validEnv(e) ? e.kdf.prf || null : null } : null; },
+    prf() { return kdf && kdf.prf ? kdf.prf : null; },
+    async create(pw, state) { const p = newKdf(null); const k = await derive(pw, p); await put('vault', await seal(k, p, state)); key = k; kdf = p; },
+    async unlock(pw, prfOut) {
       const env = await get('vault');
       if (!validEnv(env)) throw new Error('Tresor-Daten sind beschädigt.');
-      const k = await derive(pw, env.kdf);
+      const k = await derive(pw, env.kdf, prfOut);
       let st;
-      try { st = await unseal(k, env); } catch { const e = new Error('Falsches Passwort'); e.wrong = true; throw e; }
+      try { st = await unseal(k, env); } catch { throw wrongErr(); }
       key = k; kdf = env.kdf;
+      if (env.kdf.iter < ITER) { // upgrade weaker key derivation transparently, keeping the passkey binding
+        const p = newKdf(env.kdf.prf || null), k2 = await derive(pw, p, prfOut);
+        await put('vault', await seal(k2, p, st));
+        key = k2; kdf = p;
+      }
       return st;
     },
-    async verify(pw) { const env = await get('vault'); const k = await derive(pw, env.kdf); try { await unseal(k, env); return true; } catch { return false; } },
+    async verify(pw, prfOut) { const env = await get('vault'); try { const k = await derive(pw, env.kdf, prfOut); await unseal(k, env); return true; } catch { return false; } },
     save(state) {
       if (!key) return Promise.reject(new Error('Tresor ist gesperrt'));
       const k = key, p = kdf;
       queue = queue.catch(() => {}).then(async () => put('vault', await seal(k, p, state)));
       return queue;
     },
-    async changePassword(pw, state) {
-      const p = newKdf(); const k = await derive(pw, p);
+    /** Re-encrypts the vault with a new password and/or passkey binding (prf = null removes the passkey). */
+    async rekey(pw, state, prf, prfOut) {
+      const p = newKdf(prf || null); const k = await derive(pw, p, prfOut);
       await queue.catch(() => {});
       await put('vault', await seal(k, p, state));
       key = k; kdf = p;
     },
+    /** Backup sealed exactly like the vault (needs the same password AND, if active, the same passkey). */
     async exportEnv(state) { return { app: 'finanztresor', type: 'backup', created: new Date().toISOString(), ...(await seal(key, kdf, state)) }; },
-    async openEnv(env, pw) {
+    /** Backup protected by the password only – for moving data to a device without this passkey. */
+    async exportEnvPassword(state, pw) { const p = newKdf(null); const k = await derive(pw, p); return { app: 'finanztresor', type: 'backup', created: new Date().toISOString(), ...(await seal(k, p, state)) }; },
+    envPrf(env) { return validEnv(env) ? env.kdf.prf || null : null; },
+    async openEnv(env, pw, prfOut) {
       if (!validEnv(env)) throw new Error('Keine gültige Finanztresor-Backup-Datei.');
-      const k = await derive(pw, env.kdf);
-      try { return await unseal(k, env); } catch { throw new Error('Falsches Passwort oder beschädigte Datei.'); }
+      try { const k = await derive(pw, env.kdf, prfOut); return await unseal(k, env); } catch { throw new Error('Falsches Passwort, falscher Passkey oder beschädigte Datei.'); }
     },
     lock() { key = null; kdf = null; },
     async getMeta() { return Object.assign({ failures: 0, lockUntil: 0, wipeAfter: false }, (await get('meta')) || {}); },
@@ -574,6 +622,56 @@ const Vault = (() => {
       await new Promise(res => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = r.onerror = r.onblocked = () => res(); });
     },
   };
+})();
+
+// ===== Passkey (WebAuthn PRF) =====
+// No server is involved: we never verify signatures, we only use the PRF output as key material.
+// That output can only be produced by the authenticator after user verification, so it is a true second factor.
+const Passkey = (() => {
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const available = () => !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && /^https?:$/.test(location.protocol));
+  const friendly = e => {
+    if (e && e.name === 'NotAllowedError') return new Error('Passkey-Bestätigung abgebrochen oder abgelaufen.');
+    if (e && e.name === 'InvalidStateError') return new Error('Auf diesem Gerät existiert bereits ein passender Passkey.');
+    if (e && e.name === 'SecurityError') return new Error('Passkeys sind unter dieser Adresse nicht erlaubt.');
+    return e instanceof Error ? e : new Error(String(e));
+  };
+  async function evaluate(info) {
+    if (!available()) throw new Error('Dieser Browser unterstützt hier keine Passkeys.');
+    if (info.rpId !== location.hostname) throw new Error(`Dieser Passkey gehört zu „${info.rpId}“ und funktioniert unter dieser Adresse nicht.`);
+    let cred;
+    try {
+      cred = await navigator.credentials.get({ publicKey: {
+        challenge: rnd(32), rpId: info.rpId, timeout: 120000, userVerification: 'required',
+        allowCredentials: [{ type: 'public-key', id: b64d(info.credId) }],
+        extensions: { prf: { eval: { first: b64d(info.prfSalt) } } },
+      } });
+    } catch (e) { throw friendly(e); }
+    const r = cred && cred.getClientExtensionResults().prf?.results?.first;
+    if (!r) throw new Error('Der Passkey hat kein Geheimnis geliefert – Gerät oder Browser unterstützt die PRF-Erweiterung nicht.');
+    return new Uint8Array(r);
+  }
+  async function create() {
+    if (!available()) throw new Error('Dieser Browser unterstützt hier keine Passkeys.');
+    const prfSalt = rnd(32);
+    let cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: {
+        rp: { name: 'Finanztresor', id: location.hostname },
+        user: { id: rnd(16), name: 'Finanztresor', displayName: 'Finanztresor – Tresorschlüssel' },
+        challenge: rnd(32), timeout: 120000,
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
+        extensions: { prf: { eval: { first: prfSalt } } },
+      } });
+    } catch (e) { throw friendly(e); }
+    const ext = cred.getClientExtensionResults();
+    if (!ext.prf || ext.prf.enabled === false) throw new Error('Dieses Gerät bzw. dieser Browser unterstützt die nötige PRF-Erweiterung nicht. Der erstellte Passkey wird nicht verwendet – du kannst ihn in den Geräteeinstellungen löschen.');
+    const info = { credId: b64e(new Uint8Array(cred.rawId)), prfSalt: b64e(prfSalt), rpId: location.hostname };
+    const first = ext.prf.results?.first;
+    return { info, out: first ? new Uint8Array(first) : null };
+  }
+  return { available, create, evaluate };
 })();
 
 // ===== Charts (hand-rolled SVG, no external libraries) =====
@@ -718,13 +816,75 @@ function defaultState() {
   ].map(([match, c]) => ({ id: uid(), match, cat: C(c) }));
   return { v: 1, created: Date.now(), settings: { currency: 'EUR', autoLockMin: 5, lockOnHideSec: 30, theme: 'auto', privacy: false, lastBackup: null }, accounts: [], tx: [], categories, rules, budgets: {} };
 }
-function migrate(st) {
-  const d = defaultState();
-  st.settings = Object.assign({}, d.settings, st.settings || {});
-  for (const k of ['accounts', 'tx', 'categories', 'rules']) if (!Array.isArray(st[k])) st[k] = d[k];
-  if (!st.budgets || typeof st.budgets !== 'object') st.budgets = {};
-  for (const sys of ['transfer', 'valuation']) if (!st.categories.some(c => c.sys === sys)) st.categories.push(d.categories.find(c => c.sys === sys));
-  return st;
+// Strict allowlist validation of decrypted data (vault or backup). Rebuilds every object field by field,
+// so wrong types, prototype-pollution keys, CSS injection in colors or absurd numbers can never reach the UI.
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const okId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) && !BAD_KEYS.has(v);
+const okDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && parseDate(v) === v;
+const okCents = v => Number.isSafeInteger(v) && Math.abs(v) <= MAX_CENTS;
+const okStr = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max) : '';
+const okColor = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : '#94a3b8';
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function sanitizeState(raw) {
+  if (!isObj(raw)) throw new Error('Die entschlüsselten Daten haben ein ungültiges Format.');
+  const d = defaultState(), dropped = { n: 0 };
+  const list = (v, max) => { const a = Array.isArray(v) ? v : []; const ok = a.filter(isObj).slice(0, max); dropped.n += a.length - ok.length; return ok; };
+  const uniq = () => { const seen = new Set(); return id => okId(id) && !seen.has(id) && !!seen.add(id); };
+  const rs = isObj(raw.settings) ? raw.settings : {};
+  const pick = (v, allowed, def) => allowed.includes(v) ? v : def;
+  const st = { v: 1, created: Number.isSafeInteger(raw.created) ? raw.created : Date.now() };
+  st.settings = {
+    currency: pick(rs.currency, ['EUR', 'CHF', 'USD', 'GBP'], 'EUR'),
+    autoLockMin: pick(rs.autoLockMin, [0, 1, 2, 5, 10, 15, 30], 5),
+    lockOnHideSec: pick(rs.lockOnHideSec, [-1, 0, 30, 120], 30),
+    theme: pick(rs.theme, ['auto', 'light', 'dark'], 'auto'),
+    privacy: rs.privacy === true,
+    lastBackup: typeof rs.lastBackup === 'string' && rs.lastBackup.length < 40 && !isNaN(Date.parse(rs.lastBackup)) ? rs.lastBackup : null,
+  };
+  const catOk = uniq();
+  let cats = list(raw.categories, 500).filter(c => catOk(c.id)).map(c => ({
+    id: c.id, name: okStr(c.name, 40) || 'Kategorie', kind: pick(c.kind, ['income', 'expense', 'neutral'], 'expense'), color: okColor(c.color),
+    sys: pick(c.sys, ['transfer', 'valuation'], undefined),
+  }));
+  const defaultedCats = !cats.length;
+  if (defaultedCats) cats = d.categories;
+  for (const sys of ['transfer', 'valuation']) {
+    const hits = cats.filter(c => c.sys === sys);
+    hits.slice(1).forEach(c => { delete c.sys; });
+    if (hits.length) hits[0].kind = 'neutral'; else cats.push(d.categories.find(c => c.sys === sys));
+  }
+  for (const c of cats) if (!c.sys) delete c.sys;
+  st.categories = cats;
+  const catIds = new Set(cats.map(c => c.id));
+  const accOk = uniq();
+  st.accounts = list(raw.accounts, 1000).filter(a => accOk(a.id)).map(a => {
+    const o = { id: a.id, name: okStr(a.name, 60) || 'Konto', institution: okStr(a.institution, 60), type: Object.hasOwn(TYPES, a.type) ? a.type : 'other',
+      openDate: okDate(a.openDate) ? a.openDate : today(), openBalance: okCents(a.openBalance) ? a.openBalance : 0 };
+    if (a.demo === true) o.demo = true;
+    const im = a.importMap;
+    if (isObj(im) && isObj(im.map)) {
+      const map = {};
+      for (const k of ['date', 'amount', 'debit', 'credit', 'd1', 'd2']) map[k] = Number.isInteger(im.map[k]) && im.map[k] >= -1 && im.map[k] < 1000 ? im.map[k] : -1;
+      o.importMap = { sig: okStr(im.sig, 5000), map, invert: im.invert === true };
+    }
+    return o;
+  });
+  const accIds = new Set(st.accounts.map(a => a.id));
+  const txOk = uniq(), rawTx = list(raw.tx, 500000);
+  st.tx = rawTx.filter(t => txOk(t.id) && accIds.has(t.accountId) && okDate(t.date) && okCents(t.amount)).map(t => {
+    const o = { id: t.id, accountId: t.accountId, date: t.date, amount: t.amount, desc: okStr(t.desc, 300), cat: catIds.has(t.cat) ? t.cat : null, n: Number.isSafeInteger(t.n) ? t.n : 0 };
+    const note = okStr(t.note, 1000); if (note) o.note = note;
+    if (okId(t.link)) o.link = t.link;
+    if (t.imported === true) o.imported = true;
+    if (t.demo === true) o.demo = true;
+    return o;
+  });
+  dropped.n += rawTx.length - st.tx.length;
+  st.rules = defaultedCats ? d.rules : list(raw.rules, 2000).filter(r => typeof r.match === 'string' && catIds.has(r.cat))
+    .map(r => ({ id: okId(r.id) ? r.id : uid(), match: okStr(r.match, 300).toLowerCase(), cat: r.cat }));
+  st.budgets = {};
+  if (isObj(raw.budgets)) for (const [k, v] of Object.entries(raw.budgets)) if (catIds.has(k) && okCents(v) && v > 0) st.budgets[k] = v;
+  return [st, dropped.n];
 }
 
 // ===== App state =====
@@ -734,7 +894,11 @@ let dashRange = '1y', budgetMonth = null, imp = null;
 let txFilter = { q: '', acc: '', cat: '', month: '' };
 let meta = { failures: 0, lockUntil: 0, wipeAfter: false };
 
-function idx() { catMap = Object.fromEntries(S.categories.map(c => [c.id, c])); accMap = Object.fromEntries(S.accounts.map(a => [a.id, a])); }
+// Prototype-less lookup maps: a key like "__proto__" can never resolve to Object.prototype.
+function idx() {
+  catMap = Object.assign(Object.create(null), Object.fromEntries(S.categories.map(c => [c.id, c])));
+  accMap = Object.assign(Object.create(null), Object.fromEntries(S.accounts.map(a => [a.id, a])));
+}
 function save() { return Vault.save(S).catch(e => toast('Speichern fehlgeschlagen: ' + e.message, 'err')); }
 function commit() { idx(); save(); render(); }
 const sysCat = sys => (S.categories.find(c => c.sys === sys) || {}).id;
@@ -873,10 +1037,17 @@ function applyTheme(th) {
 function render() {
   const root = $('#app');
   if (!S) { document.body.classList.remove('privacy'); root.replaceChildren(lockScreen()); return; }
-  document.body.classList.toggle('privacy', !!S.settings.privacy);
-  idx();
-  const [title, node] = viewNode();
-  root.replaceChildren(h('div', { class: 'shell' }, sidebar(), h('div', { class: 'content' }, topbar(title), h('main', { class: 'main', id: 'main' }, node)), bottomNav()));
+  try {
+    document.body.classList.toggle('privacy', !!S.settings.privacy);
+    idx();
+    const [title, node] = viewNode();
+    root.replaceChildren(h('div', { class: 'shell' }, sidebar(), h('div', { class: 'content' }, topbar(title), h('main', { class: 'main', id: 'main' }, node)), bottomNav()));
+  } catch (e) {
+    // Fail safe: never leave the user stuck on a broken screen.
+    root.replaceChildren(h('div', { class: 'lock' }, h('div', { class: 'lock-card' }, h('h1', null, 'Ansicht konnte nicht geladen werden'), h('p', { class: 'muted' }, String(e && e.message || e).slice(0, 200)),
+      h('button', { class: 'btn primary block', onclick: () => { view = { name: 'dash', p: {} }; render(); } }, 'Zur Übersicht'),
+      h('button', { class: 'btn block', onclick: () => lock() }, 'Sperren'))));
+  }
 }
 function viewNode() {
   switch (view.name) {
@@ -915,29 +1086,40 @@ function topbar(title) {
 function brand(sub) { return [h('div', { class: 'lock-logo' }, icon('shield')), h('h1', null, 'Finanztresor'), h('p', { class: 'muted' }, sub)]; }
 function lockScreen() {
   const box = h('div', { class: 'lock-card' }, h('div', { class: 'spinner' }));
-  Vault.exists().then(ex => box.replaceChildren(...(ex ? unlockForm() : setupForm())))
+  Vault.info().then(inf => box.replaceChildren(...(inf ? unlockForm(inf) : setupForm())))
     .catch(e => box.replaceChildren(h('p', { class: 'form-err' }, 'Lokaler Speicher nicht verfügbar: ' + e.message)));
   return h('div', { class: 'lock' }, box);
 }
-function unlockForm() {
+function unlockForm(inf) {
+  const prf = inf && inf.prf;
+  const label = prf ? 'Entsperren mit Passkey' : 'Entsperren';
   const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Master-Passwort', 'aria-label': 'Master-Passwort', spellcheck: 'false' });
   const err = h('div', { class: 'form-err', 'aria-live': 'assertive' });
-  const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Entsperren');
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, prf ? icon('shield') : null, label);
+  const resetBtn = () => { btn.disabled = false; btn.replaceChildren(prf ? icon('shield') : '', label); };
   const form = h('form', {
     class: 'lock-form', autocomplete: 'off', onsubmit: async e => {
       e.preventDefault();
       const wait = meta.lockUntil - Date.now();
       if (wait > 0) { err.textContent = `Zu viele Fehlversuche. Bitte noch ${Math.ceil(wait / 1000)} s warten.`; return; }
       if (!pw.value) return;
-      btn.disabled = true; btn.textContent = 'Entschlüssele …'; err.textContent = '';
+      btn.disabled = true; err.textContent = '';
+      let prfOut = null;
+      if (prf) { // must run first, while the click still counts as a user gesture
+        btn.textContent = 'Passkey bestätigen …';
+        try { prfOut = await Passkey.evaluate(prf); } catch (ex) { resetBtn(); err.textContent = ex.message; return; }
+      }
+      btn.textContent = 'Entschlüssele …';
       try {
-        const st = await Vault.unlock(pw.value);
+        const st = await Vault.unlock(pw.value, prfOut);
+        if (prfOut) prfOut.fill(0);
         pw.value = '';
         meta.failures = 0; meta.lockUntil = 0; await Vault.setMeta(meta);
         onUnlocked(st);
       } catch (ex) {
-        btn.disabled = false; btn.textContent = 'Entsperren';
-        if (!ex.wrong) { err.textContent = ex.message; return; }
+        if (prfOut) prfOut.fill(0);
+        resetBtn();
+        if (!ex.wrong) { Vault.lock(); S = null; err.textContent = ex.message; return; }
         meta.failures++;
         if (meta.wipeAfter && meta.failures >= 10) {
           await Vault.wipe(); meta = { failures: 0, lockUntil: 0, wipeAfter: false };
@@ -946,35 +1128,86 @@ function unlockForm() {
         const delay = meta.failures >= 3 ? Math.min(300, 2 ** (meta.failures - 2)) * 1000 : 0;
         meta.lockUntil = Date.now() + delay;
         await Vault.setMeta(meta);
-        err.textContent = 'Falsches Passwort.' + (delay ? ` Nächster Versuch in ${delay / 1000} s.` : '') + (meta.wipeAfter ? ` Noch ${10 - meta.failures} Versuche bis zur Selbstlöschung.` : '');
+        err.textContent = (prf ? 'Falsches Passwort (oder falscher Passkey).' : 'Falsches Passwort.') + (delay ? ` Nächster Versuch in ${delay / 1000} s.` : '') + (meta.wipeAfter ? ` Noch ${10 - meta.failures} Versuche bis zur Selbstlöschung.` : '');
         pw.select();
       }
     },
   }, pw, btn, err);
   setTimeout(() => pw.focus(), 60);
-  return [...brand('Deine Finanzen. Nur auf diesem Gerät.'), form, lockFoot()];
+  const badge = prf ? h('p', { class: 'twofa-badge' }, icon('shield'), 'Zwei-Faktor-Schutz aktiv: Passwort + Passkey dieses Geräts') : null;
+  return [...brand('Deine Finanzen. Nur auf diesem Gerät.'), badge, form, lockFoot()];
 }
 function lockFoot() { return h('p', { class: 'lock-foot' }, icon('lock'), 'AES-256-GCM · kein Server · kein Tracking'); }
+// Conservative, attacker-model strength estimate (how attackers actually guess: dictionary + rules).
+// Every letter run of 4+ chars is assumed to be a dictionary word (max. 16 bit), known words/sequences
+// count almost nothing, years ~7 bit. Only long passphrases or truly random strings reach 60 bit.
+const PW_COMMON = ('passwort password passw kennwort qwertz qwerty asdf yxcv hallo hello geheim secret admin login iloveyou ichliebedich liebe love '
+  + 'sommer winter herbst fruehling frühling sonne schatz mausi hase baby engel fussball fußball football soccer bayern schalke dortmund borussia '
+  + 'berlin hamburg muenchen münchen deutschland germany test start welcome willkommen finanz finanzen geld money bank tresor konto sparen '
+  + 'dragon master monkey letmein shadow sunshine princess superman batman pokemon starwars hund katze michael thomas andreas stefan daniel '
+  + 'alexander christian markus tobias julia anna lisa sarah laura maria lena sophie lukas jonas leon paul mama papa oma opa familie computer').split(' ');
+const PW_SEQ = ['abcdefghijklmnopqrstuvwxyz', '01234567890', 'qwertzuiopü', 'asdfghjklöä', 'yxcvbnm', 'qwertyuiop', 'zxcvbnm'];
 function pwStrength(pw) {
-  let pool = 0;
-  if (/[a-zäöüß]/.test(pw)) pool += 26; if (/[A-ZÄÖÜ]/.test(pw)) pool += 26; if (/\d/.test(pw)) pool += 10; if (/[^A-Za-z0-9äöüßÄÖÜ]/.test(pw)) pool += 33;
-  let bits = pw.length * Math.log2(pool || 1);
-  if (/(.)\1{2,}/.test(pw)) bits *= .75;
-  if (/^(passwort|password|123|qwert|asdf|hallo|geheim)/i.test(pw)) bits *= .3;
-  if (new Set(pw).size < pw.length / 3) bits *= .6;
+  if (!pw) return 0;
+  if (/^(.+?)\1+$/.test(pw)) return pwStrength(pw.match(/^(.+?)\1+$/)[1]) + 2;
+  const leet = { '@': 'a', '4': 'a', '3': 'e', '1': 'i', '!': 'i', '0': 'o', '$': 's', '5': 's', '7': 't', '+': 't', '8': 'b', '9': 'g' };
+  const low = pw.toLowerCase(), norm = [...low].map(c => leet[c] || c).join('');
+  const n = pw.length, covered = new Array(n).fill(false);
+  let bits = 0;
+  const cover = (i, len, b) => { for (let k = i; k < i + len; k++) covered[k] = true; bits += b + (/[A-ZÄÖÜ]/.test(pw.slice(i, i + len)) ? 1 : 0); };
+  for (const w of PW_COMMON.sort((a, b) => b.length - a.length)) {
+    for (const src of [low, norm]) { let i = src.indexOf(w); while (i > -1) { if (!covered[i]) cover(i, w.length, 6); i = src.indexOf(w, i + 1); } }
+  }
+  const adj = (a, b) => PW_SEQ.some(sq => sq.includes(a + b) || sq.includes(b + a)) || a === b;
+  for (let i = 0; i < n; i++) {
+    if (covered[i]) continue;
+    let j = i; while (j + 1 < n && !covered[j + 1] && adj(low[j], low[j + 1])) j++;
+    if (j - i + 1 >= 4) { cover(i, j - i + 1, 5); i = j; }
+  }
+  const runs = []; let cur = null;
+  for (let i = 0; i < n; i++) {
+    if (covered[i]) { cur = null; continue; }
+    const c = pw[i], cls = /[A-Za-zÄÖÜäöüß]/.test(c) ? 'L' : /\d/.test(c) ? 'D' : 'S';
+    if (cur && cur.cls === cls) cur.s += c; else { cur = { cls, s: c }; runs.push(cur); }
+  }
+  for (const r of runs) {
+    const L = r.s.length;
+    if (r.cls === 'L') bits += Math.min(L * 4.7, 16) + (/[A-ZÄÖÜ]/.test(r.s.slice(1)) && /[a-zäöüß]/.test(r.s) ? 2 : 0);
+    else if (r.cls === 'D') bits += /^(19|20)\d\d$/.test(r.s) ? 7 : L * 3.32;
+    else { let prev = null; for (const c of r.s) { bits += c === prev ? 1 : prev ? 4 : 5; prev = c; } }
+  }
   return bits;
+}
+// Random pronounceable passphrase, ~88 bit true entropy (4 words × 2 syllables × ~11 bit).
+function genPassphrase() {
+  const C = 'bdfgklmnprstvwz', V = 'aeiou', E = 'klmnprst';
+  const r = max => { const lim = 256 - (256 % max); let x; do { x = crypto.getRandomValues(new Uint8Array(1))[0]; } while (x >= lim); return x % max; };
+  const syl = () => C[r(C.length)] + V[r(V.length)] + E[r(E.length)];
+  const word = () => { const w = syl() + syl(); return w[0].toUpperCase() + w.slice(1); };
+  return [word(), word(), word(), word()].join('-') + '-' + (10 + r(90));
 }
 function strengthMeter(input) {
   const bar = h('i'), lbl = h('span', { class: 'meter-l' }, ' ');
   const upd = () => {
-    const b = pwStrength(input.value), lv = !input.value ? 0 : b < 45 ? 1 : b < 65 ? 2 : b < 85 ? 3 : 4;
+    const b = pwStrength(input.value), lv = !input.value ? 0 : b < 40 ? 1 : b < 60 ? 2 : b < 80 ? 3 : 4;
     bar.style.width = (lv * 25) + '%'; bar.className = 'lv' + lv;
-    lbl.textContent = ['Mind. 12 Zeichen – am besten eine Passphrase aus 4–5 Wörtern', 'Schwach', 'Mittel', 'Stark', 'Sehr stark'][lv];
+    lbl.textContent = !input.value ? 'Mind. 12 Zeichen – am besten 4 zufällige Wörter oder der Vorschlag unten'
+      : ['', 'Schwach – leicht zu erraten', 'Zu schwach – bekannte Muster (Wörter, Jahreszahlen, Folgen)', 'Stark', 'Sehr stark'][lv] + ` (~${Math.round(b)} Bit)`;
   };
   input.addEventListener('input', upd); upd();
   return h('div', { class: 'meter-wrap' }, h('div', { class: 'meter' }, bar), lbl);
 }
-const pwOk = pw => pw.length >= 12 && pwStrength(pw) >= 65;
+const pwOk = pw => pw.length >= 12 && pwStrength(pw) >= 60;
+function passphraseBox(...inputs) {
+  const out = h('div', { class: 'gen-out', hidden: true });
+  const btn = h('button', { type: 'button', class: 'btn small', onclick: () => {
+    const p = genPassphrase();
+    for (const i of inputs) { i.value = p; i.dispatchEvent(new Event('input')); }
+    out.hidden = false;
+    out.replaceChildren(h('code', null, p), h('span', null, 'Schreib sie dir auf Papier oder in deinen Passwortmanager – sie lässt sich nicht wiederherstellen.'));
+  } }, icon('sparkle'), 'Sichere Passphrase vorschlagen');
+  return h('div', { class: 'gen' }, btn, out);
+}
 function setupForm() {
   const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Master-Passwort festlegen', 'aria-label': 'Neues Master-Passwort', spellcheck: 'false' });
   const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Passwort wiederholen', 'aria-label': 'Passwort wiederholen', spellcheck: 'false' });
@@ -984,21 +1217,23 @@ function setupForm() {
   const form = h('form', {
     class: 'lock-form', onsubmit: async e => {
       e.preventDefault(); err.textContent = '';
-      if (!pwOk(p1.value)) { err.textContent = 'Das Passwort ist zu schwach. Mindestens 12 Zeichen und Stufe „Stark“.'; return; }
+      if (!pwOk(p1.value)) { err.textContent = 'Das Passwort ist zu schwach. Mindestens 12 Zeichen und Stufe „Stark“ – nutze am besten den Vorschlag.'; return; }
       if (p1.value !== p2.value) { err.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
       if (!ok.checked) { err.textContent = 'Bitte bestätige den Hinweis zum Passwort.'; return; }
       btn.disabled = true; btn.textContent = 'Tresor wird erstellt …';
       try { const st = defaultState(); await Vault.create(p1.value, st); p1.value = p2.value = ''; onUnlocked(st); }
       catch (ex) { btn.disabled = false; btn.textContent = 'Tresor erstellen'; err.textContent = ex.message; }
     },
-  }, p1, strengthMeter(p1), p2,
+  }, p1, strengthMeter(p1), p2, passphraseBox(p1, p2),
     h('label', { class: 'check' }, ok, h('span', null, 'Ich verstehe: Es gibt keine Passwort-Wiederherstellung. Ohne dieses Passwort sind meine Daten verloren.')),
     btn, err);
   setTimeout(() => p1.focus(), 60);
   return [...brand('Erstelle deinen verschlüsselten Tresor. Alle Daten bleiben ausschließlich auf diesem Gerät.'), form, lockFoot()];
 }
-function onUnlocked(st) {
-  S = migrate(st);
+function onUnlocked(raw) {
+  const [st, dropped] = sanitizeState(raw);
+  S = st;
+  if (dropped) setTimeout(() => toast(`${dropped} beschädigte Einträge wurden beim Laden verworfen.`, 'err'), 300);
   setCurrency(S.settings.currency);
   applyTheme(S.settings.theme);
   lastAct = Date.now();
@@ -1025,6 +1260,8 @@ function startAutoLock() {
     if (S && S.settings.autoLockMin > 0 && Date.now() - lastAct > S.settings.autoLockMin * 60000) lock('Automatisch gesperrt (Inaktivität).');
   }, 5000);
 }
+// Leaving the page (navigation, reload, tab close) always locks, so the back/forward cache never holds an open vault.
+addEventListener('pagehide', () => { if (S) lock(); });
 document.addEventListener('visibilitychange', () => {
   if (!S) return;
   const sec = S.settings.lockOnHideSec;
@@ -1528,11 +1765,14 @@ function settingsView() {
       if (e.target.checked && !await confirmDlg('Selbstlöschung aktivieren?', 'Nach 10 falschen Passwort-Eingaben in Folge wird der Tresor auf diesem Gerät unwiderruflich gelöscht. Ohne Backup sind die Daten dann weg.', 'Aktivieren', true)) { e.target.checked = false; return; }
       meta.wipeAfter = e.target.checked; await Vault.setMeta(meta); toast(meta.wipeAfter ? 'Selbstlöschung aktiviert.' : 'Selbstlöschung deaktiviert.');
     } }), h('span', null, 'Tresor nach 10 Fehlversuchen löschen (Selbstzerstörung)')),
+    passkeyCard(),
     h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: changePassword }, icon('lock'), 'Master-Passwort ändern'), h('button', { class: 'btn', onclick: () => lock() }, icon('lock'), 'Jetzt sperren')),
     h('details', { class: 'sec-details' }, h('summary', null, 'Wie ist die App abgesichert?'),
       h('ul', { class: 'prose' },
         h('li', null, h('b', null, 'Verschlüsselung: '), 'Alle Daten werden mit AES-256-GCM verschlüsselt (authentifiziert – Manipulation wird erkannt). Bei jedem Speichern gibt es einen neuen Zufalls-IV.'),
-        h('li', null, h('b', null, 'Schlüssel: '), 'Wird per PBKDF2-SHA256 mit 600.000 Iterationen und zufälligem Salt aus deinem Master-Passwort abgeleitet, ist nicht exportierbar und existiert nur im Arbeitsspeicher, solange der Tresor offen ist.'),
+        h('li', null, h('b', null, 'Schlüssel: '), 'Wird per PBKDF2-SHA256 mit 2.000.000 Iterationen und zufälligem Salt aus deinem Master-Passwort abgeleitet, ist nicht exportierbar und existiert nur im Arbeitsspeicher, solange der Tresor offen ist.'),
+        h('li', null, h('b', null, 'Passkey (optional): '), 'Zusätzlich fließt ein Geheimnis aus dem Sicherheitschip deines Geräts ein (WebAuthn-PRF, kombiniert per HKDF). Selbst mit deinem Passwort kann niemand die Daten ohne dein Gerät und deinen Fingerabdruck, dein Gesicht oder deine PIN entschlüsseln.'),
+        h('li', null, h('b', null, 'Offline-Cache: '), 'Jede App-Datei ist per SHA-256 festgeschrieben; ein manipulierter Cache wird verworfen.'),
         h('li', null, h('b', null, 'Kein Netzwerk: '), 'Eine strikte Content-Security-Policy (connect-src \'none\') verbietet dem Browser jede Netzwerkverbindung aus der App. Keine Cloud, keine Analytics, keine externen Skripte, Schriften oder Bilder.'),
         h('li', null, h('b', null, 'Code-Integrität: '), 'Nur das per SHA-256-Hash freigegebene Skript darf laufen; Trusted Types verhindern DOM-Injection (XSS).'),
         h('li', null, h('b', null, 'Brute-Force-Schutz: '), 'Wachsende Wartezeit nach Fehlversuchen, optionale Selbstlöschung.'),
@@ -1603,42 +1843,151 @@ function changePassword() {
   const n1 = h('input', { type: 'password', autocomplete: 'new-password' });
   const n2 = h('input', { type: 'password', autocomplete: 'new-password' });
   const err = h('div', { class: 'form-err' });
-  modal('Master-Passwort ändern', h('div', { class: 'form' }, field('Aktuelles Passwort', cur), field('Neues Passwort', n1), strengthMeter(n1), field('Neues Passwort wiederholen', n2),
+  modal('Master-Passwort ändern', h('div', { class: 'form' }, field('Aktuelles Passwort', cur), field('Neues Passwort', n1), strengthMeter(n1), field('Neues Passwort wiederholen', n2), passphraseBox(n1, n2),
     h('p', { class: 'hint' }, 'Alte Backups bleiben mit dem alten Passwort verschlüsselt. Erstelle danach am besten ein neues Backup.'), err),
     [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Ändern', cls: 'primary', onclick: async c => {
       err.textContent = '';
-      if (!await Vault.verify(cur.value)) { err.textContent = 'Das aktuelle Passwort ist falsch.'; return; }
       if (!pwOk(n1.value)) { err.textContent = 'Das neue Passwort ist zu schwach (mind. 12 Zeichen, Stufe „Stark“).'; return; }
       if (n1.value !== n2.value) { err.textContent = 'Die neuen Passwörter stimmen nicht überein.'; return; }
-      await Vault.changePassword(n1.value, S); c(); toast('Master-Passwort geändert.');
+      const prf = Vault.prf();
+      let out = null;
+      try {
+        if (prf) out = await Passkey.evaluate(prf); // first, while the click is still a user gesture
+        if (!await Vault.verify(cur.value, out)) { err.textContent = 'Das aktuelle Passwort ist falsch.'; return; }
+        await Vault.rekey(n1.value, S, prf, out); c(); toast('Master-Passwort geändert.' + (prf ? ' Der Passkey bleibt aktiv.' : ''));
+      } catch (e) { err.textContent = e.message; } finally { if (out) out.fill(0); }
     } }]);
 }
+
+// ----- Passkey (2nd factor) management -----
+function passkeyCard() {
+  const prf = Vault.prf();
+  const supported = Passkey.available();
+  return h('div', { class: 'pk-box' + (prf ? ' on' : '') },
+    h('div', { class: 'pk-head' }, icon('shield'), h('div', null,
+      h('b', null, prf ? 'Hardware-Schlüssel (Passkey) aktiv' : 'Hardware-Schlüssel (Passkey)'),
+      h('span', { class: 'muted small' }, prf
+        ? 'Entsperren braucht Passwort + Passkey dieses Geräts. Eine gestohlene Kopie der Daten ist ohne dein Gerät wertlos.'
+        : 'Bindet den Tresor zusätzlich an den Sicherheitschip deines Geräts (Windows Hello, Face ID / Touch ID, Android oder YubiKey) – wie bei BankID.'))),
+    !supported ? h('p', { class: 'hint warn' }, 'Hier nicht verfügbar – Passkeys funktionieren nur über https:// (z. B. auf der installierten App), nicht als lokale Datei.')
+      : h('div', { class: 'btns' }, prf
+        ? h('button', { class: 'btn', onclick: passkeyDisable }, 'Passkey entfernen')
+        : h('button', { class: 'btn primary', onclick: passkeyEnable }, icon('shield'), 'Passkey einrichten')));
+}
+function passkeyEnable() {
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Master-Passwort' });
+  const ok = h('input', { type: 'checkbox' });
+  const err = h('div', { class: 'form-err' });
+  const step = h('div', { class: 'form' });
+  let created = null;
+  const showStep2 = close => {
+    step.replaceChildren(h('p', null, 'Passkey erstellt. Bestätige ihn jetzt noch einmal, damit dein Gerät das Schlüssel-Geheimnis berechnet.'),
+      h('button', { class: 'btn primary', onclick: async () => {
+        err.textContent = '';
+        try { const out = await Passkey.evaluate(created.info); await finish(out, close); } catch (e) { err.textContent = e.message; }
+      } }, icon('shield'), 'Passkey bestätigen'), err);
+  };
+  const finish = async (out, close) => {
+    try {
+      if (!await Vault.verify(pw.value, null)) throw new Error('Das Passwort ist falsch.');
+      await Vault.rekey(pw.value, S, created.info, out);
+      pw.value = ''; close(); render();
+      toast('Passkey aktiv: Der Tresor ist jetzt an dieses Gerät gebunden. Erstelle jetzt ein neues Backup.');
+    } finally { out.fill(0); }
+  };
+  step.append(
+    h('p', null, 'Danach brauchst du zum Entsperren dein Passwort ', h('b', null, 'und'), ' die Bestätigung per Fingerabdruck, Gesicht, Geräte-PIN oder Sicherheitsschlüssel.'),
+    h('ul', { class: 'prose' },
+      h('li', null, h('b', null, 'Geht der Passkey verloren '), '(Gerät zurückgesetzt, Passkey gelöscht), ist der Tresor auf diesem Gerät nicht mehr zu öffnen. Rettung nur über ein Backup.'),
+      h('li', null, 'Für den Umzug auf ein anderes Gerät kannst du später ein Backup „nur mit Passwort“ erstellen.'),
+      h('li', null, 'iCloud-/Google-Passkeys werden zwischen deinen eigenen Geräten synchronisiert, bleiben aber an dein Konto und die Gerätehardware gebunden.')),
+    field('Master-Passwort zur Bestätigung', pw),
+    h('label', { class: 'check' }, ok, h('span', null, 'Ich habe ein aktuelles Backup bzw. verstehe das Risiko.')), err);
+  modal('Passkey einrichten', step, [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Passkey erstellen', cls: 'primary', onclick: async c => {
+    err.textContent = '';
+    if (!pw.value) { err.textContent = 'Bitte Passwort eingeben.'; return; }
+    if (!ok.checked) { err.textContent = 'Bitte den Hinweis bestätigen.'; return; }
+    try {
+      created = await Passkey.create(); // immediately in the click handler (user gesture)
+      if (created.out) await finish(created.out, c);
+      else showStep2(c); // some platforms only return the PRF value on a following sign-in
+    } catch (e) { err.textContent = e.message; }
+  } }]);
+}
+function passkeyDisable() {
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Master-Passwort' });
+  const err = h('div', { class: 'form-err' });
+  modal('Passkey entfernen', h('div', { class: 'form' },
+    h('p', null, 'Der Tresor wird danach nur noch durch dein Passwort geschützt. Zur Bestätigung brauchst du Passwort und Passkey.'), field('Master-Passwort', pw), err),
+    [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Passkey entfernen', cls: 'danger', onclick: async c => {
+      err.textContent = '';
+      let out = null;
+      try {
+        out = await Passkey.evaluate(Vault.prf());
+        if (!await Vault.verify(pw.value, out)) throw new Error('Das Passwort ist falsch.');
+        await Vault.rekey(pw.value, S, null, null);
+        pw.value = ''; c(); render(); toast('Passkey entfernt. Du kannst ihn zusätzlich in den Geräteeinstellungen löschen.');
+      } catch (e) { err.textContent = e.message; } finally { if (out) out.fill(0); }
+    } }]);
+}
+
 async function exportBackup() {
-  try {
+  const prf = Vault.prf();
+  const doExport = async envPromise => {
     S.settings.lastBackup = new Date().toISOString();
-    const env = await Vault.exportEnv(S);
-    download(`finanztresor-backup-${today()}.ftbackup`, JSON.stringify(env), 'application/octet-stream');
+    download(`finanztresor-backup-${today()}.ftbackup`, JSON.stringify(await envPromise), 'application/octet-stream');
     await save(); render();
-    toast('Verschlüsseltes Backup gespeichert. Es kann nur mit deinem aktuellen Master-Passwort geöffnet werden.');
-  } catch (e) { toast('Backup fehlgeschlagen: ' + e.message, 'err'); }
+  };
+  if (!prf) {
+    try { await doExport(Vault.exportEnv(S)); toast('Verschlüsseltes Backup gespeichert. Es kann nur mit deinem aktuellen Master-Passwort geöffnet werden.'); }
+    catch (e) { toast('Backup fehlgeschlagen: ' + e.message, 'err'); }
+    return;
+  }
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Master-Passwort' });
+  const err = h('div', { class: 'form-err' });
+  modal('Backup erstellen', h('div', { class: 'form' },
+    h('p', null, h('b', null, 'Mit Passkey (empfohlen): '), 'braucht zum Öffnen Passwort + diesen Passkey. Maximaler Schutz, aber nur auf Geräten mit diesem Passkey wiederherstellbar.'),
+    h('p', null, h('b', null, 'Nur Passwort: '), 'für den Umzug auf ein anderes Gerät oder als Notfall-Kopie. Bewahre diese Datei besonders sicher auf (z. B. verschlüsselter USB-Stick).'),
+    field('Master-Passwort (nur für „Nur Passwort“ nötig)', pw), err),
+    [{ label: 'Abbrechen', onclick: c => c() },
+     { label: 'Nur Passwort', onclick: async c => {
+       err.textContent = '';
+       let out = null;
+       try {
+         out = await Passkey.evaluate(prf);
+         if (!await Vault.verify(pw.value, out)) throw new Error('Das Passwort ist falsch.');
+         await doExport(Vault.exportEnvPassword(S, pw.value)); pw.value = ''; c();
+         toast('Backup (nur Passwort) gespeichert. Diese Datei braucht keinen Passkey – sicher aufbewahren!');
+       } catch (e) { err.textContent = e.message; } finally { if (out) out.fill(0); }
+     } },
+     { label: 'Mit Passkey', cls: 'primary', onclick: async c => {
+       try { await doExport(Vault.exportEnv(S)); c(); toast('Backup gespeichert (Passwort + Passkey nötig).'); } catch (e) { err.textContent = e.message; }
+     } }]);
 }
 async function importBackup() {
   const f = await pickFile('.ftbackup,.json,application/json,application/octet-stream');
   if (!f) return;
+  if (f.size > 100e6) { toast('Datei ist zu groß für ein Backup.', 'err'); return; }
   let env;
   try { env = JSON.parse(await f.text()); } catch { toast('Keine gültige Backup-Datei.', 'err'); return; }
+  if (!isObj(env)) { toast('Keine gültige Backup-Datei.', 'err'); return; }
   const pw = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Passwort des Backups' });
   const err = h('div', { class: 'form-err' });
+  const envPrf = Vault.envPrf(env);
   modal('Backup wiederherstellen', h('div', { class: 'form' }, h('p', { class: 'muted' }, `Datei: ${f.name}${env.created ? ' · erstellt ' + fmtDate(String(env.created).slice(0, 10)) : ''}`), field('Master-Passwort zum Zeitpunkt des Backups', pw),
+    envPrf ? h('p', { class: 'hint' }, 'Dieses Backup ist zusätzlich mit einem Passkey geschützt – du wirst gleich zur Bestätigung aufgefordert.') : null,
     h('p', { class: 'hint warn' }, 'Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das Backup ersetzt.'), err),
     [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Wiederherstellen', cls: 'danger', onclick: async c => {
-      err.textContent = 'Entschlüssele …';
+      let out = null;
       try {
-        const st = await Vault.openEnv(env, pw.value);
-        if (!st || !Array.isArray(st.accounts) || !Array.isArray(st.tx)) throw new Error('Backup-Inhalt ist ungültig.');
-        S = migrate(st); setCurrency(S.settings.currency); c(); await save(); view = { name: 'dash', p: {} }; render();
-        toast(`Backup wiederhergestellt: ${S.accounts.length} Konten, ${S.tx.length} Umsätze.`);
-      } catch (e) { err.textContent = e.message; }
+        if (envPrf) { err.textContent = 'Passkey bestätigen …'; out = await Passkey.evaluate(envPrf); }
+        err.textContent = 'Entschlüssele …';
+        const raw = await Vault.openEnv(env, pw.value, out);
+        if (!raw || !Array.isArray(raw.accounts) || !Array.isArray(raw.tx)) throw new Error('Backup-Inhalt ist ungültig.');
+        const [st, dropped] = sanitizeState(raw);
+        S = st; setCurrency(S.settings.currency); applyTheme(S.settings.theme); c(); await save(); view = { name: 'dash', p: {} }; render();
+        toast(`Backup wiederhergestellt: ${S.accounts.length} Konten, ${S.tx.length} Umsätze.` + (dropped ? ` ${dropped} beschädigte Einträge verworfen.` : ''));
+      } catch (e) { err.textContent = e.message; } finally { if (out) out.fill(0); }
     } }]);
 }
 function wipeAll() {
@@ -1703,7 +2052,16 @@ function registerSW() {
     navigator.serviceWorker.register(url).catch(() => {});
   } catch {}
 }
+// Defense in depth: remove browser APIs that CSP cannot restrict and the app never uses
+// (WebRTC can reach the network despite connect-src 'none'; window.open could carry data in a URL).
+function hardenRuntime() {
+  for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription', 'RTCIceCandidate', 'open', 'showModalDialog']) {
+    try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch {}
+  }
+  try { if (window.opener) window.opener = null; } catch {}
+}
 async function init() {
+  hardenRuntime();
   if (window.top !== window.self) { document.body.replaceChildren(h('p', { class: 'frame-block' }, 'Aus Sicherheitsgründen kann Finanztresor nicht eingebettet werden. Bitte direkt öffnen.')); return; }
   try { const th = localStorage.getItem('ft-theme'); if (th) applyTheme(th); } catch {}
   if (!window.isSecureContext || !window.crypto?.subtle || !window.indexedDB) {
