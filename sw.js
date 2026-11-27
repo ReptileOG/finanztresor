@@ -2,8 +2,8 @@
 // Integrity: every file is pinned by its SHA-256 hash (injected at build time). A cached response that
 // does not match – e.g. because another page on the same origin overwrote Cache Storage – is never
 // served; the cache is purged and the authentic file is fetched again.
-const CACHE = 'finanztresor-xTZX3fS7KwHd';
-const HASHES = {"index.html":"xTZX3fS7KwHdNZeKqWzbYJOjARwG2QVpnFrnFfC6sjY=","manifest.webmanifest":"wFuA2Gg7BblGiENtOIKJ+wfwFiOh/3rxF5LIph5pr0o=","icon.svg":"kW88dUXqUUng0Cz9F0w7EL5+AW9IT+9TFi4opKRIcUI="};
+const CACHE = 'finanztresor-RmvBWmuxL0mo';
+const HASHES = {"index.html":"RmvBWmuxL0mo5sVCewcNdPpWzH+3CfrdH0EHocJU1Lc=","manifest.webmanifest":"Ew8fOzTlQwlxST7mJC3MMP2xzcZlGwyqJWyEVOQ8yiU=","icon.svg":"kW88dUXqUUng0Cz9F0w7EL5+AW9IT+9TFi4opKRIcUI=","icon-192.png":"7wZf+wrYa6UL7KYk5V1RQoLX5toBoWDeNNGDva+bV5I=","icon-512.png":"Y9etM1Tt/1v1DRyO+aFdZsFiGM8VjBXHS1dDvr5/c+E=","icon-maskable-512.png":"LSlq1HrFTGt6SMqDgO1Khr4DgM/0h6aRv5jGtlb7RU8=","apple-touch-icon.png":"4xvnDYKSdkHM5u/hhLKJ3eOWRDfCNJAZyv0f04gPRtY="};
 const scopeUrl = () => self.registration.scope;
 const nameOf = url => { const u = new URL(url); u.search = ''; u.hash = ''; const rel = u.href.startsWith(scopeUrl()) ? u.href.slice(scopeUrl().length) : null; return rel === '' ? 'index.html' : rel; };
 async function digest(res) {
