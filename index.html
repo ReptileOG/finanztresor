@@ -1,0 +1,1721 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-POPKOM/He0oFBaBTMrDDvWH0+p9lvRrebVy5Yrv5Bm4='; style-src 'sha256-sgR6ea5UndmRQAw3M7x5P94cK1U25Ikvlpb2afeOBOs='; img-src 'self' data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types ft-sw">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2557d6">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanztresor">
+<meta name="description" content="Lokale, verschlüsselte Finanzübersicht – Daten nur auf diesem Gerät.">
+<title>Finanztresor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>:root {
+  --bg: #f4f6f9; --surface: #ffffff; --surface-2: #f0f3f7; --border: #e2e7ee; --border-2: #cfd6e0;
+  --text: #0e1726; --muted: #5f6b7e; --dim: #98a2b3;
+  --accent: #2557d6; --accent-2: #1c46b3; --accent-soft: rgba(37, 87, 214, .09); --on-accent: #fff;
+  --pos: #12803c; --neg: #d1342f; --warn: #b86e00; --pos-soft: rgba(18, 128, 60, .09); --neg-soft: rgba(209, 52, 47, .09); --warn-soft: rgba(184, 110, 0, .1);
+  --inc: #1f9d55; --exp: #e0524c;
+  --shadow: 0 1px 2px rgba(14, 23, 38, .04), 0 6px 24px rgba(14, 23, 38, .05);
+  --radius: 16px; --radius-s: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0e15; --surface: #111722; --surface-2: #171f2d; --border: #222c3c; --border-2: #2f3b4f;
+    --text: #e7ebf2; --muted: #95a0b4; --dim: #5f6b80;
+    --accent: #6d9bff; --accent-2: #8fb2ff; --accent-soft: rgba(109, 155, 255, .13); --on-accent: #08101f;
+    --pos: #4cd07d; --neg: #ff7a72; --warn: #f2b24a; --pos-soft: rgba(76, 208, 125, .12); --neg-soft: rgba(255, 122, 114, .12); --warn-soft: rgba(242, 178, 74, .12);
+    --inc: #3fbf6f; --exp: #f0706a; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0e15; --surface: #111722; --surface-2: #171f2d; --border: #222c3c; --border-2: #2f3b4f;
+  --text: #e7ebf2; --muted: #95a0b4; --dim: #5f6b80;
+  --accent: #6d9bff; --accent-2: #8fb2ff; --accent-soft: rgba(109, 155, 255, .13); --on-accent: #08101f;
+  --pos: #4cd07d; --neg: #ff7a72; --warn: #f2b24a; --pos-soft: rgba(76, 208, 125, .12); --neg-soft: rgba(255, 122, 114, .12); --warn-soft: rgba(242, 178, 74, .12);
+  --inc: #3fbf6f; --exp: #f0706a; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.dim { color: var(--dim); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.pos { color: var(--pos); } .neg { color: var(--neg); } .warn { color: var(--warn); }
+.money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.privacy .money { filter: blur(7px); transition: filter .15s; }
+body.privacy .money:hover { filter: none; }
+body.shield .shell { filter: blur(24px); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* buttons & inputs */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--radius-s); border: 1px solid var(--border-2); background: var(--surface); cursor: pointer; font-weight: 550; font-size: 14px; white-space: nowrap; transition: background .15s, border-color .15s, transform .1s; }
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.btn.danger { background: var(--neg); border-color: var(--neg); color: #fff; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn.small { height: 32px; font-size: 13px; padding: 0 11px; }
+.btn.block { width: 100%; height: 44px; }
+.btn.more { width: 100%; margin: 6px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns.center { justify-content: center; }
+.icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn:disabled { opacity: .3; cursor: default; }
+.link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 13.5px; font-weight: 550; }
+.link:hover { text-decoration: underline; }
+input:not([type=checkbox]):not([type=color]), select, textarea { width: 100%; min-height: 40px; padding: 8px 11px; border-radius: var(--radius-s); border: 1px solid var(--border-2); background: var(--surface); outline: none; transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea { resize: vertical; }
+textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; margin: 1px 0 0; }
+input[type=color] { width: 34px; height: 34px; border: 1px solid var(--border-2); border-radius: 8px; padding: 2px; background: var(--surface); cursor: pointer; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.form-err { color: var(--neg); font-size: 13.5px; min-height: 1px; }
+.form-err:empty { display: none; }
+
+/* lock screen */
+.lock { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(1000px 500px at 50% -10%, var(--accent-soft), transparent 70%), var(--bg); }
+.lock-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 34px 28px 22px; box-shadow: var(--shadow); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.lock-card h1 { font-size: 24px; }
+.lock-logo { width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 17px; display: grid; place-items: center; background: linear-gradient(145deg, var(--accent), #7c4dff); color: #fff; }
+.lock-logo .ic { width: 30px; height: 30px; stroke-width: 1.7; }
+.lock-form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; text-align: left; }
+.lock-form input:not([type=checkbox]) { height: 46px; font-size: 16px; }
+.lock-foot { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--dim); margin-top: 12px; }
+.lock-foot .ic { width: 13px; height: 13px; }
+.meter-wrap { display: flex; flex-direction: column; gap: 5px; margin-top: -4px; }
+.meter { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; transition: width .2s, background .2s; }
+.meter i.lv1 { background: var(--neg); } .meter i.lv2 { background: var(--warn); } .meter i.lv3 { background: var(--pos); } .meter i.lv4 { background: var(--accent); }
+.meter-l { font-size: 12px; color: var(--muted); }
+.spinner { width: 28px; height: 28px; margin: 30px auto; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 18px 12px; border-right: 1px solid var(--border); background: var(--surface); }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; padding: 4px 10px 16px; }
+.brand .ic { width: 26px; height: 26px; padding: 4px; border-radius: 8px; background: linear-gradient(145deg, var(--accent), #7c4dff); color: #fff; stroke-width: 2; }
+.nav-list { display: flex; flex-direction: column; gap: 2px; }
+.nav-item { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; font-weight: 550; text-align: left; }
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); }
+.secure-badge { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 12px; background: var(--pos-soft); color: var(--pos); }
+.secure-badge div { display: flex; flex-direction: column; }
+.secure-badge b { font-size: 13px; } .secure-badge span { font-size: 11.5px; opacity: .85; }
+.content { min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 28px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.topbar h1 { font-size: 22px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-actions { display: flex; gap: 4px; align-items: center; }
+.lock-btn { width: auto; padding: 0 12px; gap: 6px; font-weight: 550; font-size: 14px; display: inline-flex; align-items: center; }
+.main { padding: 4px 28px 48px; max-width: 1240px; }
+.bottomnav { display: none; }
+.view { display: flex; flex-direction: column; gap: 16px; }
+.view.dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.view.dash > .banner, .view.dash > .hero, .view.dash > .span2 { grid-column: 1 / -1; }
+.view.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.view.grid-2 > .span2 { grid-column: 1 / -1; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
+.card.flush { padding: 0; overflow: hidden; }
+.card.flush > .card-h { padding: 16px 20px 6px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; min-height: 30px; }
+.card-h h3 { font-size: 15px; font-weight: 650; }
+.card-sum { font-weight: 650; }
+.eyebrow { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.big { font-size: clamp(30px, 5vw, 42px); font-weight: 720; letter-spacing: -.025em; line-height: 1.15; margin: 4px 0 10px; }
+.hero { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; background: linear-gradient(135deg, var(--surface) 55%, var(--accent-soft)); }
+.hero-r { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 230px; }
+.kv { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; }
+.kv > span:first-child { color: var(--muted); }
+.kv .money { font-weight: 650; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+.chip.pos { background: var(--pos-soft); color: var(--pos); } .chip.neg { background: var(--neg-soft); color: var(--neg); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; }
+.stat { display: flex; flex-direction: column; gap: 3px; }
+.stat > span:first-child { font-size: 12.5px; color: var(--muted); font-weight: 550; }
+.stat .money, .stat b { font-size: 19px; font-weight: 680; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; font-size: 14px; }
+.banner > span { flex: 1; }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.banner.ok { background: var(--pos-soft); color: var(--pos); }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-2); gap: 2px; }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.welcome { text-align: center; padding: 44px 24px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.welcome h2 { font-size: 22px; } .welcome p { max-width: 560px; }
+.welcome .btns { margin-top: 10px; }
+
+/* charts */
+.chart { position: relative; }
+.svgchart { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
+.svgchart .grid { stroke: var(--border); stroke-width: 1; }
+.svgchart .grid.zero { stroke: var(--border-2); }
+.svgchart .ylab, .svgchart .xlab { fill: var(--dim); font-size: 11px; }
+.svgchart .ylab { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.svgchart .ln { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.svgchart .g-top { stop-color: var(--accent); stop-opacity: .22; } .svgchart .g-bot { stop-color: var(--accent); stop-opacity: 0; }
+.svgchart.down .ln { stroke: var(--exp); } .svgchart.down .g-top, .svgchart.down .g-bot { stop-color: var(--exp); }
+.hover-line { stroke: var(--border-2); stroke-dasharray: 3 3; } .hover-dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
+.svgchart.down .hover-dot { stroke: var(--exp); }
+.b-inc { fill: var(--inc); } .b-exp { fill: var(--exp); }
+.tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; background: var(--text); color: var(--bg); padding: 6px 10px; border-radius: 8px; font-size: 12px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; opacity: 0; transition: opacity .12s; }
+.tip.show { opacity: 1; } .tip b { font-size: 13.5px; }
+.mini-legend { display: flex; gap: 16px; justify-content: center; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.mini-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mini-legend i { width: 10px; height: 10px; border-radius: 3px; } .k-inc { background: var(--inc); } .k-exp { background: var(--exp); }
+.donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.donut { width: 160px; height: 160px; flex: none; margin: 0 auto; }
+.donut-bg { fill: none; stroke: var(--surface-2); stroke-width: 22; } .donut-seg { fill: none; stroke-width: 22; }
+.donut-c1 { fill: var(--muted); font-size: 11px; } .donut-c2 { fill: var(--text); font-size: 15px; font-weight: 700; }
+.legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.legend li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 9px; align-items: center; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.lg-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lg-p { color: var(--muted); font-size: 12.5px; } .lg-v { font-weight: 600; text-align: right; min-width: 90px; }
+.hbars { display: flex; flex-direction: column; gap: 11px; }
+.hbar-t { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 5px; }
+.hbar-t .money { font-weight: 600; }
+.hbar-b { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.hbar-b i { display: block; height: 100%; border-radius: 4px; }
+.bud-mark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); border-radius: 1px; opacity: .55; }
+.ins-list { display: flex; flex-direction: column; }
+.ins { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ins:last-child { border-bottom: 0; }
+.ins > div { display: flex; flex-direction: column; } .ins small { color: var(--muted); font-size: 12px; }
+.ins b, .ins .money { font-weight: 650; }
+.ins-link { border: 0; border-bottom: 1px solid var(--border); background: none; cursor: pointer; text-align: left; width: 100%; }
+.ins-link:hover small { color: var(--accent); }
+
+/* lists */
+.tx-list { display: flex; flex-direction: column; }
+.tx-date { padding: 14px 20px 5px; font-size: 12px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.tx-row, .acc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 20px; border: 0; border-top: 1px solid var(--border); background: none; cursor: pointer; text-align: left; }
+.tx-date + .tx-row, .tx-list > .tx-row:first-child, .acc-list > .acc-row:first-child { border-top: 0; }
+.tx-row:hover, .acc-row:hover { background: var(--surface-2); }
+.cat-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.cat-dot.none { border: 2px dashed var(--dim); }
+.tx-main, .acc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tx-desc, .acc-name { font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-sub, .acc-sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-amt { font-weight: 620; }
+.tx-amt.neg { color: var(--text); }
+.acc-row { padding: 13px 20px; }
+.acc-row .money { font-weight: 650; }
+.acc-bar { width: 4px; height: 34px; border-radius: 2px; flex: none; }
+.acc-bar.big { height: 64px; width: 5px; }
+.acc-head { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+.acc-head-l { display: flex; gap: 14px; align-items: center; }
+.sumline { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.filters { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 10px; }
+
+/* budgets */
+.b-list { display: flex; flex-direction: column; }
+.b-row { display: grid; grid-template-columns: 10px 1fr 120px; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+.b-row:first-child { border-top: 0; }
+.b-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.b-top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.b-info { font-size: 12.5px; }
+.b-inp { text-align: right; }
+.progress { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.progress.lg { height: 10px; margin-top: 16px; }
+.progress i { display: block; height: 100%; border-radius: 4px; background: var(--pos); transition: width .25s; }
+.progress i.warn { background: var(--warn); } .progress i.over { background: var(--neg); } .progress i.none { background: var(--border-2); }
+.month-nav { display: flex; align-items: center; gap: 6px; } .month-nav b { min-width: 150px; text-align: center; font-size: 16px; }
+
+/* import */
+.imp-body { display: flex; flex-direction: column; gap: 16px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tbl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 650; padding: 9px 12px; background: var(--surface-2); white-space: nowrap; }
+.tbl td { padding: 9px 12px; border-top: 1px solid var(--border); white-space: nowrap; }
+.tbl .r { text-align: right; }
+.tbl .ellip { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.tbl tr.dup td, .tbl tr.err td { color: var(--dim); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; background: var(--surface-2); color: var(--muted); }
+.pill.new { background: var(--pos-soft); color: var(--pos); } .pill.err { background: var(--neg-soft); color: var(--neg); }
+
+/* settings */
+.cat-list, .rule-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.cat-row { display: grid; grid-template-columns: 34px 1fr 150px 36px; gap: 8px; align-items: center; }
+.rule-row { display: grid; grid-template-columns: 1fr 16px 200px 36px; gap: 8px; align-items: center; }
+.danger-zone { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; border-radius: 12px; border: 1px solid var(--neg-soft); background: var(--neg-soft); }
+.sec-details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+.prose { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.prose ol, .prose ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+ul.prose { padding-left: 18px; margin-top: 10px; }
+.rule-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+
+/* modal & toast */
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(5, 10, 20, .5); display: grid; place-items: center; padding: 16px; animation: fade .15s ease-out; }
+.modal { width: 100%; max-width: 540px; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); animation: pop .18s cubic-bezier(.2, .9, .3, 1.2); }
+.modal-h { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 6px 22px; }
+.modal-h h2 { font-size: 18px; }
+.modal-b { padding: 10px 22px 6px; overflow-y: auto; }
+.modal-f { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 22px 18px; flex-wrap: wrap; }
+.modal-f .left { margin-right: auto; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+#toasts { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; width: min(92vw, 460px); pointer-events: none; }
+.toast { background: var(--text); color: var(--bg); padding: 11px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); animation: pop .2s ease-out; transition: opacity .4s, transform .4s; text-align: center; }
+.toast.err { background: var(--neg); color: #fff; }
+.toast.out { opacity: 0; transform: translateY(6px); }
+.frame-block { padding: 40px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* mobile */
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .topbar { height: 56px; padding: 0 12px 0 16px; padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
+  .topbar h1 { font-size: 19px; }
+  .lock-btn span { display: none; } .lock-btn { width: 36px; padding: 0; justify-content: center; }
+  .main { padding: 4px 16px calc(90px + env(safe-area-inset-bottom)); }
+  .view.dash, .view.grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .bottomnav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
+  .bottomnav button { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: var(--dim); font-size: 10.5px; font-weight: 600; padding: 5px 0; cursor: pointer; }
+  .bottomnav button.active { color: var(--accent); }
+  .bottomnav .ic { width: 22px; height: 22px; }
+  .card { padding: 16px; border-radius: 14px; }
+  .tx-row, .acc-row { padding: 11px 16px; } .tx-date { padding: 12px 16px 4px; } .card.flush > .card-h { padding: 14px 16px 4px; }
+  .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: 1 / -1; }
+  .two { grid-template-columns: 1fr; }
+  .hero-r { min-width: 0; width: 100%; }
+  .acc-head .btns .btn { flex: 1 1 auto; }
+  .cat-row { grid-template-columns: 34px 1fr 36px; } .cat-row select, .cat-row > .pill { grid-column: 2; grid-row: 2; justify-self: start; }
+  .cat-row select { width: auto; }
+  .rule-row { grid-template-columns: 1fr 36px; } .rule-row > span { display: none; } .rule-row select { grid-column: 1; grid-row: 2; }
+  .b-row { grid-template-columns: 10px 1fr 96px; gap: 10px; }
+  .overlay { place-items: end center; padding: 0; }
+  .modal { max-width: none; border-radius: 20px 20px 0 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+  #toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  input:not([type=checkbox]):not([type=color]), select, textarea { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>Finanztresor benötigt JavaScript.</noscript>
+<script>(()=>{"use strict";
+// ===== DOM helpers (no innerHTML anywhere – enforced by Trusted Types CSP) =====
+const $ = (sel, root = document) => root.querySelector(sel);
+function append(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false || k === '') continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+function setAttrs(el, attrs) {
+  if (!attrs) return;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.setAttribute('class', v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'style') Object.assign(el.style, v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = !!v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+}
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  append(el, kids);
+  setAttrs(el, attrs);
+  return el;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  append(el, kids);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  return el;
+}
+const ICONS = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  wallet: 'M3 7h18v13H3zM3 7l3-4h12l3 4M16 14h2',
+  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  pie: 'M12 3v9h9A9 9 0 1 1 12 3zM15 3.5A9 9 0 0 1 20.5 9H15z',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeoff: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.3 3.9M6.6 6.6C3.9 8.3 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  plus: 'M12 5v14M5 12h14',
+  x: 'M6 6l12 12M18 6L6 18',
+  back: 'M15 18l-6-6 6-6',
+  chevr: 'M9 6l6 6-6 6',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01',
+  refresh: 'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4',
+  sparkle: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+};
+function icon(name, cls) {
+  return s('svg', { viewBox: '0 0 24 24', class: 'ic ' + (cls || ''), 'aria-hidden': 'true' }, s('path', { d: ICONS[name] || '' }));
+}
+
+// ===== Ids, dates =====
+const uid = () => crypto.randomUUID();
+let _seq = 0;
+const seq = () => Date.now() * 1000 + (_seq++ % 1000);
+const pad = n => String(n).padStart(2, '0');
+function iso(y, m, d) {
+  if (!(y > 1900 && y < 2200) || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+function today() { const d = new Date(); return iso(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+function addDays(isoStr, n) { const d = new Date(isoStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function addMonths(ym, n) { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; }
+function monthEnd(ym) { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`; }
+function diffDays(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5); }
+const _dShort = new Intl.DateTimeFormat('de-DE', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+const _dLong = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const _dDay = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthLabel = ym => _dShort.format(new Date(ym + '-01T00:00:00Z'));
+const monthLong = ym => _dLong.format(new Date(ym + '-01T00:00:00Z'));
+const fmtDate = d => d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '';
+const fmtDateLong = d => _dDay.format(new Date(d + 'T00:00:00Z'));
+function parseDate(str) {
+  const t = String(str || '').trim();
+  let m;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return iso(+m[1], +m[2], +m[3]);
+  if ((m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/))) { let y = +m[3]; if (y < 100) y += 2000; return iso(y, +m[2], +m[1]); }
+  return null;
+}
+
+// ===== Money (integer cents everywhere) =====
+let NF, NFC;
+function setCurrency(c) {
+  NF = new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
+  NFC = new Intl.NumberFormat('de-DE', { style: 'currency', currency: c, notation: 'compact', maximumFractionDigits: 1 });
+}
+setCurrency('EUR');
+const money = c => NF.format((c || 0) / 100);
+const compact = c => NFC.format((c || 0) / 100);
+const pct = x => isFinite(x) ? new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 1 }).format(x) : '–';
+const centsToInput = c => (c / 100).toFixed(2).replace('.', ',');
+function parseMoney(str) {
+  if (typeof str === 'number') return Math.round(str * 100);
+  let t = String(str || '').trim().replace(/[\s '€$£]|EUR|USD|CHF|GBP/gi, '');
+  if (!t) return NaN;
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  if (t.endsWith('-')) { neg = !neg; t = t.slice(0, -1); }
+  if (t.startsWith('-') || t.startsWith('−')) { neg = !neg; t = t.slice(1); } else if (t.startsWith('+')) t = t.slice(1);
+  const lc = t.lastIndexOf(','), ld = t.lastIndexOf('.');
+  if (lc > -1 && ld > -1) t = lc > ld ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (lc > -1) t = t.replace(/,/g, (m, i) => i === lc ? '.' : '');
+  else if (ld > -1 && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d*\.?\d*$/.test(t) || t === '' || t === '.') return NaN;
+  const v = Math.round(parseFloat(t) * 100);
+  return neg ? -v : v;
+}
+function M(c, cls) { return h('span', { class: 'money ' + (cls || '') }, money(c)); }
+function signCls(c) { return c < 0 ? 'neg' : c > 0 ? 'pos' : ''; }
+
+// ===== CSV =====
+function parseCSV(text, delim) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"' && f.trim() === '') { q = true; f = ''; }
+    else if (c === delim) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function modeLen(rows) {
+  const cnt = {}; for (const r of rows) cnt[r.length] = (cnt[r.length] || 0) + 1;
+  let best = 0, bestN = 0; for (const [len, n] of Object.entries(cnt)) if (n > bestN || (n === bestN && +len > best)) { best = +len; bestN = n; }
+  return [best, bestN];
+}
+function detectDelim(text) {
+  const sample = text.split(/\r?\n/).slice(0, 60).join('\n');
+  let best = ';', score = -1;
+  for (const d of [';', ',', '\t', '|']) {
+    const [len, n] = modeLen(parseCSV(sample, d));
+    const sc = len > 1 ? n * 100 + len : 0;
+    if (sc > score) { score = sc; best = d; }
+  }
+  return best;
+}
+function decodeText(buf) {
+  let t;
+  try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { t = new TextDecoder('windows-1252').decode(buf); }
+  return t.replace(/^﻿/, '');
+}
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ===== Encrypted vault =====
+// Master password -> PBKDF2-SHA256 (600.000 Iterationen, 128-bit Salt) -> AES-256-GCM key (non-extractable).
+// The entire dataset is encrypted as one blob with a fresh random 96-bit IV on every save.
+// Only ciphertext ever touches IndexedDB. The key lives only in memory and is dropped on lock.
+const Vault = (() => {
+  const DB = 'finanztresor', STORE = 'kv', ITER = 600000;
+  const AAD = new TextEncoder().encode('finanztresor/v1');
+  let key = null, kdf = null, queue = Promise.resolve(), dbp = null;
+
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('Datenbank blockiert'));
+    });
+    return dbp;
+  }
+  async function get(k) {
+    const d = await db();
+    return new Promise((res, rej) => { const q = d.transaction(STORE, 'readonly').objectStore(STORE).get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  async function put(k, v) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(v, k);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error || new Error('Schreibvorgang abgebrochen'));
+    });
+  }
+  const b64 = u8 => { let str = ''; for (let i = 0; i < u8.length; i += 0x8000) str += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(str); };
+  const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+  async function derive(pw, p) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(p.salt), iterations: p.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const newKdf = () => ({ alg: 'PBKDF2-SHA256', iter: ITER, salt: b64(crypto.getRandomValues(new Uint8Array(16))) });
+  async function seal(k, p, obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 }, k, new TextEncoder().encode(JSON.stringify(obj))));
+    return { v: 1, cipher: 'AES-256-GCM', kdf: p, iv: b64(iv), ct: b64(ct) };
+  }
+  async function unseal(k, env) {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv), additionalData: AAD, tagLength: 128 }, k, unb64(env.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  const validEnv = e => !!e && e.v === 1 && e.kdf && typeof e.kdf.salt === 'string' && Number.isInteger(e.kdf.iter)
+    && e.kdf.iter >= 100000 && e.kdf.iter <= 10000000 && typeof e.iv === 'string' && typeof e.ct === 'string';
+
+  return {
+    async exists() { return !!(await get('vault')); },
+    async create(pw, state) { const p = newKdf(); const k = await derive(pw, p); await put('vault', await seal(k, p, state)); key = k; kdf = p; },
+    async unlock(pw) {
+      const env = await get('vault');
+      if (!validEnv(env)) throw new Error('Tresor-Daten sind beschädigt.');
+      const k = await derive(pw, env.kdf);
+      let st;
+      try { st = await unseal(k, env); } catch { const e = new Error('Falsches Passwort'); e.wrong = true; throw e; }
+      key = k; kdf = env.kdf;
+      return st;
+    },
+    async verify(pw) { const env = await get('vault'); const k = await derive(pw, env.kdf); try { await unseal(k, env); return true; } catch { return false; } },
+    save(state) {
+      if (!key) return Promise.reject(new Error('Tresor ist gesperrt'));
+      const k = key, p = kdf;
+      queue = queue.catch(() => {}).then(async () => put('vault', await seal(k, p, state)));
+      return queue;
+    },
+    async changePassword(pw, state) {
+      const p = newKdf(); const k = await derive(pw, p);
+      await queue.catch(() => {});
+      await put('vault', await seal(k, p, state));
+      key = k; kdf = p;
+    },
+    async exportEnv(state) { return { app: 'finanztresor', type: 'backup', created: new Date().toISOString(), ...(await seal(key, kdf, state)) }; },
+    async openEnv(env, pw) {
+      if (!validEnv(env)) throw new Error('Keine gültige Finanztresor-Backup-Datei.');
+      const k = await derive(pw, env.kdf);
+      try { return await unseal(k, env); } catch { throw new Error('Falsches Passwort oder beschädigte Datei.'); }
+    },
+    lock() { key = null; kdf = null; },
+    async getMeta() { return Object.assign({ failures: 0, lockUntil: 0, wipeAfter: false }, (await get('meta')) || {}); },
+    setMeta(m) { return put('meta', m); },
+    async wipe() {
+      key = null; kdf = null;
+      try { (await db()).close(); } catch {}
+      dbp = null;
+      await new Promise(res => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = r.onerror = r.onblocked = () => res(); });
+    },
+  };
+})();
+
+// ===== Charts (hand-rolled SVG, no external libraries) =====
+function chartW() { return window.innerWidth < 600 ? 380 : 640; }
+function niceTicks(min, max, n = 4) {
+  if (min === max) { min -= 100; max += 100; }
+  const step0 = (max - min) / n, mag = 10 ** Math.floor(Math.log10(step0)), norm = step0 / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, t = [];
+  for (let v = lo; v <= hi + step / 2; v += step) t.push(Math.round(v));
+  return t;
+}
+function swatch(color) { const e = h('span', { class: 'sw' }); e.style.background = color; return e; }
+
+function lineChart(pts, o = {}) {
+  const W = chartW(), H = Math.round((o.h || 220) * (W < 640 ? .85 : 1)), pl = 6, pr = 6, pt = 16, pb = 24;
+  const wrap = h('div', { class: 'chart' });
+  if (pts.length < 2) { wrap.append(h('div', { class: 'empty' }, 'Noch zu wenig Daten für einen Verlauf.')); return wrap; }
+  const vals = pts.map(p => p.v), ticks = niceTicks(Math.min(...vals), Math.max(...vals), 4);
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1], n = pts.length;
+  const X = i => pl + (W - pl - pr) * i / (n - 1);
+  const Y = v => pt + (H - pt - pb) * (1 - (v - y0) / ((y1 - y0) || 1));
+  const gid = 'g' + Math.random().toString(36).slice(2);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('');
+  const area = line + `L${X(n - 1).toFixed(1)} ${H - pb}L${X(0).toFixed(1)} ${H - pb}Z`;
+  const xi = [...new Set([0, Math.round((n - 1) * .25), Math.round((n - 1) * .5), Math.round((n - 1) * .75), n - 1])];
+  const vl = s('line', { class: 'hover-line', x1: 0, x2: 0, y1: pt, y2: H - pb });
+  const dot = s('circle', { class: 'hover-dot', r: 4.5, cx: 0, cy: 0 });
+  const hov = s('g', { visibility: 'hidden' }, vl, dot);
+  const up = vals[n - 1] >= vals[0];
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'svgchart ' + (o.tone || (up ? 'up' : 'down')), role: 'img', 'aria-label': o.label || 'Verlauf' },
+    s('defs', null, s('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, s('stop', { offset: '0%', class: 'g-top' }), s('stop', { offset: '100%', class: 'g-bot' }))),
+    ticks.map(t => [
+      s('line', { x1: pl, x2: W - pr, y1: Y(t).toFixed(1), y2: Y(t).toFixed(1), class: 'grid' + (t === 0 ? ' zero' : '') }),
+      s('text', { x: pl, y: (Y(t) - 4).toFixed(1), class: 'ylab money' }, compact(t)),
+    ]),
+    s('path', { d: area, fill: `url(#${gid})` }),
+    s('path', { d: line, class: 'ln' }),
+    xi.map((i, k) => s('text', { x: X(i).toFixed(1), y: H - 6, class: 'xlab', 'text-anchor': k === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, pts[i].label)),
+    hov,
+  );
+  const tip = h('div', { class: 'tip' });
+  const move = e => {
+    const r = svg.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round((fx - pl) / (W - pl - pr) * (n - 1))));
+    const x = X(i), y = Y(pts[i].v);
+    vl.setAttribute('x1', x); vl.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    hov.setAttribute('visibility', 'visible');
+    tip.replaceChildren(h('b', { class: 'money' }, money(pts[i].v)), h('span', null, pts[i].label));
+    tip.style.left = Math.min(88, Math.max(12, x / W * 100)) + '%';
+    tip.style.top = (y / H * 100) + '%';
+    tip.classList.add('show');
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { hov.setAttribute('visibility', 'hidden'); tip.classList.remove('show'); });
+  wrap.append(svg, tip);
+  return wrap;
+}
+
+function donut(segs, centerLabel) {
+  const total = segs.reduce((a, b) => a + b.v, 0);
+  const R = 60, C = 2 * Math.PI * R, gap = segs.length > 1 ? 2 : 0;
+  let off = 0;
+  const svg = s('svg', { viewBox: '0 0 160 160', class: 'donut', role: 'img', 'aria-label': 'Aufteilung' },
+    s('circle', { cx: 80, cy: 80, r: R, class: 'donut-bg' }),
+    segs.map(sg => {
+      const len = total ? sg.v / total * C : 0;
+      const c = s('circle', { cx: 80, cy: 80, r: R, stroke: sg.color, 'stroke-dasharray': `${Math.max(0.01, len - gap).toFixed(2)} ${C.toFixed(2)}`, 'stroke-dashoffset': (-off).toFixed(2), transform: 'rotate(-90 80 80)', class: 'donut-seg' }, s('title', null, sg.label));
+      off += len; return c;
+    }),
+    s('text', { x: 80, y: 76, class: 'donut-c1', 'text-anchor': 'middle' }, centerLabel || 'Gesamt'),
+    s('text', { x: 80, y: 96, class: 'donut-c2 money', 'text-anchor': 'middle' }, compact(total)),
+  );
+  const legend = h('ul', { class: 'legend' }, segs.map(sg => h('li', null, swatch(sg.color), h('span', { class: 'lg-l' }, sg.label), h('span', { class: 'lg-p' }, pct(sg.v / total)), h('span', { class: 'money lg-v' }, money(sg.v)))));
+  return h('div', { class: 'donut-wrap' }, svg, legend);
+}
+
+function cashBars(data) {
+  const W = chartW(), H = W < 640 ? 190 : 210, pl = 6, pr = 6, pt = 16, pb = 24;
+  const max = Math.max(100, ...data.map(d => Math.max(d.inc, d.exp)));
+  const ticks = niceTicks(0, max, 3), top = ticks[ticks.length - 1];
+  const Y = v => pt + (H - pt - pb) * (1 - v / top);
+  const slot = (W - pl - pr) / data.length, bw = Math.min(18, slot * 0.34);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'svgchart', role: 'img', 'aria-label': 'Einnahmen und Ausgaben pro Monat' },
+    ticks.map(t => [s('line', { x1: pl, x2: W - pr, y1: Y(t), y2: Y(t), class: 'grid' + (t === 0 ? ' zero' : '') }), t ? s('text', { x: pl, y: Y(t) - 4, class: 'ylab money' }, compact(t)) : null]),
+    data.map((d, i) => {
+      const cx = pl + slot * (i + .5);
+      return [
+        s('rect', { x: (cx - bw - 1.5).toFixed(1), y: Y(d.inc).toFixed(1), width: bw.toFixed(1), height: Math.max(0, H - pb - Y(d.inc)).toFixed(1), rx: 3, class: 'b-inc' }, s('title', null, `${d.label} · Einnahmen ${money(d.inc)}`)),
+        s('rect', { x: (cx + 1.5).toFixed(1), y: Y(d.exp).toFixed(1), width: bw.toFixed(1), height: Math.max(0, H - pb - Y(d.exp)).toFixed(1), rx: 3, class: 'b-exp' }, s('title', null, `${d.label} · Ausgaben ${money(d.exp)}`)),
+        s('text', { x: cx.toFixed(1), y: H - 6, class: 'xlab', 'text-anchor': 'middle' }, d.short),
+      ];
+    }),
+  );
+  const leg = h('div', { class: 'mini-legend' }, h('span', null, h('i', { class: 'k-inc' }), 'Einnahmen'), h('span', null, h('i', { class: 'k-exp' }), 'Ausgaben'));
+  return h('div', { class: 'chart' }, svg, leg);
+}
+
+// ===== Domain =====
+const TYPES = {
+  checking: { label: 'Girokonto', group: 'liquid', color: '#3b82f6' },
+  savings: { label: 'Spar- / Tagesgeld', group: 'liquid', color: '#06b6d4' },
+  cash: { label: 'Bargeld', group: 'liquid', color: '#14b8a6' },
+  depot: { label: 'Depot (Aktien / ETFs)', group: 'invest', color: '#8b5cf6' },
+  crypto: { label: 'Krypto', group: 'invest', color: '#f59e0b' },
+  pension: { label: 'Altersvorsorge', group: 'invest', color: '#ec4899' },
+  property: { label: 'Immobilie', group: 'real', color: '#10b981' },
+  vehicle: { label: 'Fahrzeug', group: 'real', color: '#64748b' },
+  other: { label: 'Sonstiges Vermögen', group: 'real', color: '#a8a29e' },
+  credit: { label: 'Kreditkarte', group: 'debt', color: '#ef4444', liability: true },
+  loan: { label: 'Kredit / Darlehen', group: 'debt', color: '#b91c1c', liability: true },
+};
+const GROUPS = { liquid: 'Liquide Mittel', invest: 'Investments', real: 'Sachwerte', debt: 'Verbindlichkeiten' };
+const NAV = [['dash', 'Übersicht', 'home'], ['accounts', 'Konten', 'wallet'], ['tx', 'Umsätze', 'list'], ['budget', 'Budgets', 'pie'], ['import', 'Import', 'upload'], ['settings', 'Einstellungen', 'gear']];
+
+function defaultState() {
+  const cats = [
+    ['Gehalt', 'income', '#22c55e'], ['Zinsen & Dividenden', 'income', '#84cc16'], ['Sonstige Einnahmen', 'income', '#10b981'],
+    ['Wohnen', 'expense', '#6366f1'], ['Lebensmittel', 'expense', '#f97316'], ['Restaurant & Café', 'expense', '#fb923c'],
+    ['Mobilität', 'expense', '#0ea5e9'], ['Versicherungen', 'expense', '#64748b'], ['Abos & Verträge', 'expense', '#a855f7'],
+    ['Shopping', 'expense', '#ec4899'], ['Gesundheit', 'expense', '#14b8a6'], ['Freizeit', 'expense', '#eab308'],
+    ['Reisen', 'expense', '#06b6d4'], ['Bildung', 'expense', '#8b5cf6'], ['Geschenke & Spenden', 'expense', '#f43f5e'],
+    ['Gebühren & Steuern', 'expense', '#78716c'], ['Sonstige Ausgaben', 'expense', '#a3a3a3'],
+    ['Umbuchung', 'neutral', '#94a3b8', 'transfer'], ['Bewertung', 'neutral', '#cbd5e1', 'valuation'],
+  ];
+  const categories = cats.map(([name, kind, color, sys]) => ({ id: uid(), name, kind, color, sys }));
+  const C = n => categories.find(c => c.name === n).id;
+  const rules = [
+    ['amazon prime|netflix|spotify|disney|youtube premium|apple.com/bill|dazn|audible|handyvertrag|telekom|vodafone|o2 ', 'Abos & Verträge'],
+    ['rewe|edeka|aldi|lidl|netto|penny|kaufland|norma|dm-drogerie|rossmann|tegut', 'Lebensmittel'],
+    ['miete|nebenkosten|stadtwerke|strom|vattenfall|e.on|gas ', 'Wohnen'],
+    ['gehalt|lohn|bezüge', 'Gehalt'],
+    ['aral|shell|esso|tankstelle|deutsche bahn|db vertrieb|bvg|mvg|hvv|uber|flixbus|parken|deutschlandticket', 'Mobilität'],
+    ['allianz|huk|ergo|axa|versicherung|krankenkasse|aok|barmer', 'Versicherungen'],
+    ['lieferando|mcdonald|burger king|starbucks|restaurant|café|cafe|bäckerei', 'Restaurant & Café'],
+    ['amazon|zalando|ikea|mediamarkt|saturn|h&m', 'Shopping'],
+    ['apotheke|arzt|zahnarzt|optiker', 'Gesundheit'],
+    ['zinsen|dividende|ausschüttung', 'Zinsen & Dividenden'],
+    ['kontoführung|entgelt|gebühr|finanzamt|rundfunk', 'Gebühren & Steuern'],
+  ].map(([match, c]) => ({ id: uid(), match, cat: C(c) }));
+  return { v: 1, created: Date.now(), settings: { currency: 'EUR', autoLockMin: 5, lockOnHideSec: 30, theme: 'auto', privacy: false, lastBackup: null }, accounts: [], tx: [], categories, rules, budgets: {} };
+}
+function migrate(st) {
+  const d = defaultState();
+  st.settings = Object.assign({}, d.settings, st.settings || {});
+  for (const k of ['accounts', 'tx', 'categories', 'rules']) if (!Array.isArray(st[k])) st[k] = d[k];
+  if (!st.budgets || typeof st.budgets !== 'object') st.budgets = {};
+  for (const sys of ['transfer', 'valuation']) if (!st.categories.some(c => c.sys === sys)) st.categories.push(d.categories.find(c => c.sys === sys));
+  return st;
+}
+
+// ===== App state =====
+let S = null, catMap = {}, accMap = {};
+let view = { name: 'dash', p: {} };
+let dashRange = '1y', budgetMonth = null, imp = null;
+let txFilter = { q: '', acc: '', cat: '', month: '' };
+let meta = { failures: 0, lockUntil: 0, wipeAfter: false };
+
+function idx() { catMap = Object.fromEntries(S.categories.map(c => [c.id, c])); accMap = Object.fromEntries(S.accounts.map(a => [a.id, a])); }
+function save() { return Vault.save(S).catch(e => toast('Speichern fehlgeschlagen: ' + e.message, 'err')); }
+function commit() { idx(); save(); render(); }
+const sysCat = sys => (S.categories.find(c => c.sys === sys) || {}).id;
+const txSort = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.n || 0) - (a.n || 0);
+const isLiab = a => !!TYPES[a.type]?.liability;
+function matchRule(desc) {
+  const l = (desc || '').toLowerCase();
+  if (!l) return null;
+  for (const r of S.rules) if (catMap[r.cat] && r.match.split('|').map(x => x.toLowerCase()).filter(x => x.trim()).some(p => l.includes(p))) return r.cat;
+  return null;
+}
+
+// ===== Calculations =====
+function balances() {
+  const b = {};
+  for (const a of S.accounts) b[a.id] = a.openBalance;
+  for (const t of S.tx) if (b[t.accountId] != null) b[t.accountId] += t.amount;
+  return b;
+}
+function events(ids) {
+  const ev = [];
+  for (const a of S.accounts) if (!ids || ids.has(a.id)) ev.push([a.openDate, a.openBalance]);
+  for (const t of S.tx) if (!ids || ids.has(t.accountId)) ev.push([t.date, t.amount]);
+  return ev.sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+}
+function valueAt(ids, date) { let v = 0; for (const [d, a] of events(ids)) { if (d > date) break; v += a; } return v; }
+function series(ids, range) {
+  const ev = events(ids);
+  if (!ev.length) return [];
+  const t = today(), first = ev[0][0];
+  let start = first;
+  if (range === '3m') start = addDays(t, -91);
+  if (range === '1y') start = addMonths(t.slice(0, 7), -12) + t.slice(7);
+  if (range === '3y') start = addMonths(t.slice(0, 7), -36) + t.slice(7);
+  if (start < first) start = first;
+  const span = diffDays(start, t);
+  const dates = [];
+  if (span <= 100) {
+    const step = span > 45 ? 3 : 1;
+    if (span < 1) dates.push(addDays(t, -1));
+    for (let d = start; d < t; d = addDays(d, step)) dates.push(d);
+    dates.push(t);
+  } else {
+    for (let ym = start.slice(0, 7); ym < t.slice(0, 7); ym = addMonths(ym, 1)) dates.push(monthEnd(ym));
+    dates.push(t);
+  }
+  const monthly = span > 100, out = [];
+  let i = 0, acc = 0;
+  for (const d of dates) {
+    while (i < ev.length && ev[i][0] <= d) { acc += ev[i][1]; i++; }
+    out.push({ v: acc, label: monthly ? monthLabel(d.slice(0, 7)) : `${d.slice(8, 10)}.${d.slice(5, 7)}.` });
+  }
+  return out;
+}
+function monthStats(ym) {
+  let inc = 0, exp = 0, count = 0; const byCat = {};
+  for (const t of S.tx) {
+    if (!t.date.startsWith(ym)) continue;
+    const c = catMap[t.cat];
+    if (c && c.kind === 'neutral') continue;
+    count++;
+    if (c ? c.kind === 'income' : t.amount > 0) inc += t.amount;
+    else { exp -= t.amount; const k = c ? c.id : '__none'; byCat[k] = (byCat[k] || 0) - t.amount; }
+  }
+  return { inc, exp, net: inc - exp, rate: inc > 0 ? (inc - exp) / inc : NaN, byCat, count };
+}
+
+// ===== UI primitives =====
+function toast(msg, kind) {
+  let box = $('#toasts');
+  if (!box) { box = h('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.append(box); }
+  const t = h('div', { class: 'toast ' + (kind || '') }, msg);
+  box.append(t);
+  setTimeout(() => t.classList.add('out'), 3400);
+  setTimeout(() => t.remove(), 3900);
+}
+function modal(title, body, actions, cls) {
+  const prev = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', key); if (prev && prev.focus) prev.focus(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  const ov = h('div', { class: 'overlay', onmousedown: e => { if (e.target === ov) close(); } },
+    h('div', { class: 'modal ' + (cls || ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      h('div', { class: 'modal-h' }, h('h2', null, title), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Schließen', onclick: close }, icon('x'))),
+      h('div', { class: 'modal-b' }, body),
+      actions && actions.length ? h('div', { class: 'modal-f' }, actions.map(a => h('button', { type: 'button', class: 'btn ' + (a.cls || ''), onclick: () => a.onclick(close) }, a.label))) : null));
+  document.body.append(ov);
+  document.addEventListener('keydown', key);
+  const f = ov.querySelector('.modal-b input:not([type=checkbox]):not([type=color]), .modal-b select, .modal-b textarea');
+  if (f) setTimeout(() => f.focus(), 40);
+  return close;
+}
+function confirmDlg(title, text, okLabel, danger) {
+  return new Promise(res => {
+    modal(title, h('p', null, text), [
+      { label: 'Abbrechen', onclick: c => { c(); res(false); } },
+      { label: okLabel || 'OK', cls: danger ? 'danger' : 'primary', onclick: c => { c(); res(true); } },
+    ]);
+  });
+}
+function field(label, input, hint) { return h('label', { class: 'field' }, h('span', { class: 'lbl' }, label), input, hint ? h('span', { class: 'hint' }, hint) : null); }
+function select(opts, val, onch, attrs) {
+  const el = h('select', Object.assign({ onchange: onch ? e => onch(e.target.value) : null }, attrs || {}), opts.map(([v, l]) => h('option', { value: v }, l)));
+  if (val != null) el.value = val;
+  return el;
+}
+function card(title, body, extra, cls) {
+  return h('section', { class: 'card ' + (cls || '') }, title ? h('div', { class: 'card-h' }, h('h3', null, title), extra || null) : null, body);
+}
+function seg(options, val, onch) {
+  return h('div', { class: 'seg', role: 'tablist' }, options.map(([v, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(v === val), class: v === val ? 'on' : '', onclick: () => onch(v) }, l)));
+}
+let filePicking = false;
+function pickFile(accept) {
+  return new Promise(res => {
+    const inp = h('input', { type: 'file', accept });
+    filePicking = true;
+    const done = f => { filePicking = false; res(f); };
+    inp.addEventListener('change', () => done(inp.files[0] || null));
+    inp.addEventListener('cancel', () => done(null));
+    inp.click();
+  });
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ===== Shell =====
+function applyTheme(th) {
+  const r = document.documentElement;
+  if (th === 'light' || th === 'dark') r.dataset.theme = th; else delete r.dataset.theme;
+  try { localStorage.setItem('ft-theme', th || 'auto'); } catch {}
+}
+function render() {
+  const root = $('#app');
+  if (!S) { document.body.classList.remove('privacy'); root.replaceChildren(lockScreen()); return; }
+  document.body.classList.toggle('privacy', !!S.settings.privacy);
+  idx();
+  const [title, node] = viewNode();
+  root.replaceChildren(h('div', { class: 'shell' }, sidebar(), h('div', { class: 'content' }, topbar(title), h('main', { class: 'main', id: 'main' }, node)), bottomNav()));
+}
+function viewNode() {
+  switch (view.name) {
+    case 'accounts': return ['Konten', accountsView()];
+    case 'account': { const a = accMap[view.p.id]; if (a) return [a.name, accountView(a)]; view = { name: 'accounts', p: {} }; return ['Konten', accountsView()]; }
+    case 'tx': return ['Umsätze', txView()];
+    case 'budget': return ['Budgets', budgetView()];
+    case 'import': return ['CSV-Import', importView()];
+    case 'settings': return ['Einstellungen', settingsView()];
+    default: return ['Übersicht', dashView()];
+  }
+}
+function go(name, p = {}) { view = { name, p }; render(); window.scrollTo(0, 0); }
+const isActive = k => view.name === k || (k === 'accounts' && view.name === 'account');
+function sidebar() {
+  return h('nav', { class: 'sidebar', 'aria-label': 'Hauptnavigation' },
+    h('div', { class: 'brand' }, icon('shield'), h('span', null, 'Finanztresor')),
+    h('div', { class: 'nav-list' }, NAV.map(([k, l, ic]) => h('button', { class: 'nav-item' + (isActive(k) ? ' active' : ''), 'aria-current': isActive(k) ? 'page' : null, onclick: () => go(k) }, icon(ic), h('span', null, l)))),
+    h('div', { class: 'secure-badge' }, icon('lock'), h('div', null, h('b', null, 'Lokal & verschlüsselt'), h('span', null, 'AES-256 · keine Netzwerkverbindung'))));
+}
+function bottomNav() {
+  const items = [['dash', 'Übersicht', 'home'], ['accounts', 'Konten', 'wallet'], ['tx', 'Umsätze', 'list'], ['budget', 'Budgets', 'pie'], ['settings', 'Mehr', 'gear']];
+  return h('nav', { class: 'bottomnav', 'aria-label': 'Navigation' }, items.map(([k, l, ic]) => h('button', { class: isActive(k) || (k === 'settings' && view.name === 'import') ? 'active' : '', onclick: () => go(k) }, icon(ic), h('span', null, l))));
+}
+function topbar(title) {
+  const priv = S.settings.privacy;
+  return h('header', { class: 'topbar' },
+    view.name === 'account' ? h('button', { class: 'icon-btn', 'aria-label': 'Zurück', onclick: () => go('accounts') }, icon('back')) : null,
+    h('h1', null, title),
+    h('div', { class: 'top-actions' },
+      h('button', { class: 'icon-btn', title: priv ? 'Beträge anzeigen' : 'Beträge verbergen', 'aria-label': priv ? 'Beträge anzeigen' : 'Beträge verbergen', onclick: () => { S.settings.privacy = !priv; save(); render(); } }, icon(priv ? 'eyeoff' : 'eye')),
+      h('button', { class: 'icon-btn lock-btn', title: 'Jetzt sperren', 'aria-label': 'Jetzt sperren', onclick: () => lock() }, icon('lock'), h('span', null, 'Sperren'))));
+}
+
+// ===== Lock / unlock =====
+function brand(sub) { return [h('div', { class: 'lock-logo' }, icon('shield')), h('h1', null, 'Finanztresor'), h('p', { class: 'muted' }, sub)]; }
+function lockScreen() {
+  const box = h('div', { class: 'lock-card' }, h('div', { class: 'spinner' }));
+  Vault.exists().then(ex => box.replaceChildren(...(ex ? unlockForm() : setupForm())))
+    .catch(e => box.replaceChildren(h('p', { class: 'form-err' }, 'Lokaler Speicher nicht verfügbar: ' + e.message)));
+  return h('div', { class: 'lock' }, box);
+}
+function unlockForm() {
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Master-Passwort', 'aria-label': 'Master-Passwort', spellcheck: 'false' });
+  const err = h('div', { class: 'form-err', 'aria-live': 'assertive' });
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Entsperren');
+  const form = h('form', {
+    class: 'lock-form', autocomplete: 'off', onsubmit: async e => {
+      e.preventDefault();
+      const wait = meta.lockUntil - Date.now();
+      if (wait > 0) { err.textContent = `Zu viele Fehlversuche. Bitte noch ${Math.ceil(wait / 1000)} s warten.`; return; }
+      if (!pw.value) return;
+      btn.disabled = true; btn.textContent = 'Entschlüssele …'; err.textContent = '';
+      try {
+        const st = await Vault.unlock(pw.value);
+        pw.value = '';
+        meta.failures = 0; meta.lockUntil = 0; await Vault.setMeta(meta);
+        onUnlocked(st);
+      } catch (ex) {
+        btn.disabled = false; btn.textContent = 'Entsperren';
+        if (!ex.wrong) { err.textContent = ex.message; return; }
+        meta.failures++;
+        if (meta.wipeAfter && meta.failures >= 10) {
+          await Vault.wipe(); meta = { failures: 0, lockUntil: 0, wipeAfter: false };
+          render(); toast('10 Fehlversuche – der Tresor wurde unwiderruflich gelöscht.', 'err'); return;
+        }
+        const delay = meta.failures >= 3 ? Math.min(300, 2 ** (meta.failures - 2)) * 1000 : 0;
+        meta.lockUntil = Date.now() + delay;
+        await Vault.setMeta(meta);
+        err.textContent = 'Falsches Passwort.' + (delay ? ` Nächster Versuch in ${delay / 1000} s.` : '') + (meta.wipeAfter ? ` Noch ${10 - meta.failures} Versuche bis zur Selbstlöschung.` : '');
+        pw.select();
+      }
+    },
+  }, pw, btn, err);
+  setTimeout(() => pw.focus(), 60);
+  return [...brand('Deine Finanzen. Nur auf diesem Gerät.'), form, lockFoot()];
+}
+function lockFoot() { return h('p', { class: 'lock-foot' }, icon('lock'), 'AES-256-GCM · kein Server · kein Tracking'); }
+function pwStrength(pw) {
+  let pool = 0;
+  if (/[a-zäöüß]/.test(pw)) pool += 26; if (/[A-ZÄÖÜ]/.test(pw)) pool += 26; if (/\d/.test(pw)) pool += 10; if (/[^A-Za-z0-9äöüßÄÖÜ]/.test(pw)) pool += 33;
+  let bits = pw.length * Math.log2(pool || 1);
+  if (/(.)\1{2,}/.test(pw)) bits *= .75;
+  if (/^(passwort|password|123|qwert|asdf|hallo|geheim)/i.test(pw)) bits *= .3;
+  if (new Set(pw).size < pw.length / 3) bits *= .6;
+  return bits;
+}
+function strengthMeter(input) {
+  const bar = h('i'), lbl = h('span', { class: 'meter-l' }, ' ');
+  const upd = () => {
+    const b = pwStrength(input.value), lv = !input.value ? 0 : b < 45 ? 1 : b < 65 ? 2 : b < 85 ? 3 : 4;
+    bar.style.width = (lv * 25) + '%'; bar.className = 'lv' + lv;
+    lbl.textContent = ['Mind. 12 Zeichen – am besten eine Passphrase aus 4–5 Wörtern', 'Schwach', 'Mittel', 'Stark', 'Sehr stark'][lv];
+  };
+  input.addEventListener('input', upd); upd();
+  return h('div', { class: 'meter-wrap' }, h('div', { class: 'meter' }, bar), lbl);
+}
+const pwOk = pw => pw.length >= 12 && pwStrength(pw) >= 65;
+function setupForm() {
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Master-Passwort festlegen', 'aria-label': 'Neues Master-Passwort', spellcheck: 'false' });
+  const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Passwort wiederholen', 'aria-label': 'Passwort wiederholen', spellcheck: 'false' });
+  const ok = h('input', { type: 'checkbox' });
+  const err = h('div', { class: 'form-err', 'aria-live': 'assertive' });
+  const btn = h('button', { class: 'btn primary block', type: 'submit' }, 'Tresor erstellen');
+  const form = h('form', {
+    class: 'lock-form', onsubmit: async e => {
+      e.preventDefault(); err.textContent = '';
+      if (!pwOk(p1.value)) { err.textContent = 'Das Passwort ist zu schwach. Mindestens 12 Zeichen und Stufe „Stark“.'; return; }
+      if (p1.value !== p2.value) { err.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+      if (!ok.checked) { err.textContent = 'Bitte bestätige den Hinweis zum Passwort.'; return; }
+      btn.disabled = true; btn.textContent = 'Tresor wird erstellt …';
+      try { const st = defaultState(); await Vault.create(p1.value, st); p1.value = p2.value = ''; onUnlocked(st); }
+      catch (ex) { btn.disabled = false; btn.textContent = 'Tresor erstellen'; err.textContent = ex.message; }
+    },
+  }, p1, strengthMeter(p1), p2,
+    h('label', { class: 'check' }, ok, h('span', null, 'Ich verstehe: Es gibt keine Passwort-Wiederherstellung. Ohne dieses Passwort sind meine Daten verloren.')),
+    btn, err);
+  setTimeout(() => p1.focus(), 60);
+  return [...brand('Erstelle deinen verschlüsselten Tresor. Alle Daten bleiben ausschließlich auf diesem Gerät.'), form, lockFoot()];
+}
+function onUnlocked(st) {
+  S = migrate(st);
+  setCurrency(S.settings.currency);
+  applyTheme(S.settings.theme);
+  lastAct = Date.now();
+  startAutoLock();
+  view = { name: 'dash', p: {} };
+  render();
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+}
+function lock(msg) {
+  Vault.lock();
+  S = null; imp = null; catMap = {}; accMap = {};
+  txFilter = { q: '', acc: '', cat: '', month: '' };
+  clearInterval(lockTimer);
+  document.querySelectorAll('.overlay').forEach(o => o.remove());
+  document.body.classList.remove('shield');
+  render();
+  if (msg) toast(msg);
+}
+let lastAct = Date.now(), lockTimer = null, hiddenAt = 0;
+for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true });
+function startAutoLock() {
+  clearInterval(lockTimer);
+  lockTimer = setInterval(() => {
+    if (S && S.settings.autoLockMin > 0 && Date.now() - lastAct > S.settings.autoLockMin * 60000) lock('Automatisch gesperrt (Inaktivität).');
+  }, 5000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!S) return;
+  const sec = S.settings.lockOnHideSec;
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    document.body.classList.add('shield');
+    if (sec === 0 && !filePicking) lock();
+  } else {
+    document.body.classList.remove('shield');
+    if (sec > 0 && !filePicking && Date.now() - hiddenAt > sec * 1000) lock('Gesperrt, weil die App im Hintergrund war.');
+  }
+});
+
+// ===== Dashboard =====
+function dashView() {
+  if (!S.accounts.length) return welcome();
+  const b = balances();
+  let assets = 0, debts = 0; const byType = {};
+  for (const a of S.accounts) { const v = b[a.id]; if (v >= 0) assets += v; else debts += v; if (v > 0) byType[a.type] = (byType[a.type] || 0) + v; }
+  const nw = assets + debts, t = today(), ym = t.slice(0, 7);
+  const d30 = nw - valueAt(null, addDays(t, -30)), d365 = nw - valueAt(null, addDays(t, -365));
+  const ms = monthStats(ym);
+  const v = h('div', { class: 'view dash' });
+
+  const daysSinceBackup = S.settings.lastBackup ? diffDays(S.settings.lastBackup.slice(0, 10), t) : null;
+  if (S.tx.length > 5 && (daysSinceBackup == null || daysSinceBackup > 30))
+    v.append(h('div', { class: 'banner warn' }, icon('info'), h('span', null, daysSinceBackup == null ? 'Du hast noch kein Backup erstellt. Da deine Daten nur auf diesem Gerät liegen, gehen sie ohne Backup bei Geräteverlust verloren.' : `Dein letztes Backup ist ${daysSinceBackup} Tage alt.`), h('button', { class: 'btn small', onclick: exportBackup }, 'Backup erstellen')));
+
+  const chip = (val, lbl) => h('span', { class: 'chip ' + signCls(val) }, h('span', { class: 'money' }, (val > 0 ? '+' : '') + money(val)), ' ', lbl);
+  v.append(h('section', { class: 'card hero' },
+    h('div', { class: 'hero-l' }, h('span', { class: 'eyebrow' }, 'Nettovermögen'), h('div', { class: 'big money' }, money(nw)), h('div', { class: 'chips' }, chip(d30, '30 Tage'), chip(d365, '12 Monate'))),
+    h('div', { class: 'hero-r' },
+      h('div', { class: 'kv' }, h('span', null, 'Vermögen'), M(assets, 'pos')),
+      h('div', { class: 'kv' }, h('span', null, 'Verbindlichkeiten'), M(debts, debts ? 'neg' : '')),
+      h('div', { class: 'kv' }, h('span', null, 'Konten'), h('b', null, String(S.accounts.length))))));
+
+  const chartBox = h('div');
+  const drawChart = () => chartBox.replaceChildren(lineChart(series(null, dashRange), { label: 'Nettovermögen im Verlauf' }));
+  drawChart();
+  const rangeSeg = () => seg([['3m', '3M'], ['1y', '1J'], ['3y', '3J'], ['all', 'Alle']], dashRange, r => { dashRange = r; segBox.replaceChildren(rangeSeg()); drawChart(); });
+  const segBox = h('div', null, rangeSeg());
+  v.append(card('Vermögensentwicklung', chartBox, segBox, 'span2'));
+
+  v.append(card(monthLong(ym), h('div', { class: 'stats' },
+    stat('Einnahmen', M(ms.inc, 'pos')), stat('Ausgaben', M(-ms.exp, 'neg')),
+    stat('Saldo', M(ms.net, signCls(ms.net))), stat('Sparquote', h('b', { class: signCls(ms.rate) }, pct(ms.rate))))));
+
+  const segs = Object.entries(byType).sort((a, b2) => b2[1] - a[1]).map(([k, val]) => ({ label: TYPES[k].label, v: val, color: TYPES[k].color }));
+  v.append(card('Vermögensaufteilung', segs.length ? donut(segs, 'Vermögen') : h('div', { class: 'empty' }, 'Kein positives Vermögen erfasst.')));
+
+  v.append(card('Ausgaben nach Kategorie', catBars(ms.byCat), h('button', { class: 'link', onclick: () => go('budget') }, 'Budgets')));
+
+  const cf = [];
+  for (let i = 11; i >= 0; i--) { const m = addMonths(ym, -i), st = monthStats(m); cf.push({ label: monthLong(m), short: monthLabel(m).split(' ')[0].replace('.', ''), inc: st.inc, exp: st.exp }); }
+  v.append(card('Cashflow – letzte 12 Monate', cashBars(cf), null, 'span2'));
+
+  v.append(card('Kennzahlen', insights(b)));
+
+  const recent = [...S.tx].sort(txSort).slice(0, 8);
+  const list = h('div', { class: 'tx-list' });
+  if (recent.length) recent.forEach(x => list.append(txRow(x, true))); else list.append(h('div', { class: 'empty' }, 'Noch keine Umsätze.'));
+  v.append(card('Letzte Umsätze', list, h('button', { class: 'link', onclick: () => go('tx') }, 'Alle anzeigen'), 'flush'));
+  return v;
+}
+function stat(l, val) { return h('div', { class: 'stat' }, h('span', null, l), val); }
+function catBars(byCat) {
+  const entries = Object.entries(byCat).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return h('div', { class: 'empty' }, 'Diesen Monat noch keine Ausgaben.');
+  const max = entries[0][1];
+  return h('div', { class: 'hbars' }, entries.slice(0, 8).map(([id, val]) => {
+    const c = catMap[id], bud = S.budgets[id];
+    const fill = h('i'); fill.style.width = (val / max * 100) + '%'; fill.style.background = c ? c.color : '#94a3b8';
+    let mark = null;
+    if (bud) { mark = h('b', { class: 'bud-mark', title: 'Budget ' + money(bud) }); mark.style.left = Math.min(100, bud / max * 100) + '%'; }
+    return h('div', { class: 'hbar' }, h('div', { class: 'hbar-t' }, h('span', null, c ? c.name : 'Unkategorisiert'), h('span', { class: 'money' }, money(val), bud ? h('small', { class: val > bud ? 'neg' : 'muted' }, ' / ' + money(bud)) : null)), h('div', { class: 'hbar-b' }, fill, mark));
+  }));
+}
+function insights(b) {
+  const t = today(), ym = t.slice(0, 7);
+  const firstTx = S.tx.reduce((m, x) => x.date < m ? x.date : m, t).slice(0, 7);
+  const months = [];
+  for (let i = 1; i <= 6; i++) { const m = addMonths(ym, -i); if (m >= firstTx) months.push(monthStats(m)); }
+  const avgExp = months.length ? months.reduce((a, x) => a + x.exp, 0) / months.length : 0;
+  const avgInc = months.length ? months.reduce((a, x) => a + x.inc, 0) / months.length : 0;
+  let liquid = 0, assets = 0, debts = 0;
+  for (const a of S.accounts) { const v = b[a.id]; if (TYPES[a.type].group === 'liquid') liquid += v; if (v > 0) assets += v; else debts -= v; }
+  const runway = avgExp > 0 ? liquid / avgExp : NaN;
+  const uncategorized = S.tx.filter(x => !x.cat).length;
+  const row = (l, val, hint) => h('div', { class: 'ins' }, h('div', null, h('span', null, l), hint ? h('small', null, hint) : null), val);
+  return h('div', { class: 'ins-list' },
+    row('Notgroschen-Reichweite', h('b', { class: runway < 3 ? 'neg' : runway >= 6 ? 'pos' : '' }, isFinite(runway) ? runway.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Monate' : '–'), 'Liquide Mittel ÷ Ø Ausgaben (Empfehlung: 3–6)'),
+    row('Ø Ausgaben / Monat', M(-Math.round(avgExp), 'neg'), months.length ? `letzte ${months.length} volle Monate` : 'noch keine vollen Monate'),
+    row('Ø Sparquote', h('b', null, avgInc > 0 ? pct((avgInc - avgExp) / avgInc) : '–'), 'letzte volle Monate'),
+    row('Schuldenquote', h('b', { class: debts / assets > .5 ? 'neg' : '' }, assets ? pct(debts / assets) : '–'), 'Verbindlichkeiten ÷ Vermögen'),
+    row('Liquide Mittel', M(liquid)),
+    uncategorized ? h('button', { class: 'ins ins-link', onclick: () => { txFilter = { q: '', acc: '', cat: '__none', month: '' }; go('tx'); } }, h('div', null, h('span', null, 'Unkategorisierte Umsätze'), h('small', null, 'Jetzt zuordnen')), h('b', { class: 'warn' }, String(uncategorized))) : null);
+}
+function welcome() {
+  return h('div', { class: 'view' }, h('section', { class: 'card welcome' },
+    h('div', { class: 'lock-logo' }, icon('shield')),
+    h('h2', null, 'Willkommen in deinem Finanztresor'),
+    h('p', { class: 'muted' }, 'Lege deine Konten an – Girokonto, Tagesgeld, Depot, Krypto, Immobilie, Kredite – und importiere Umsätze per CSV aus deinem Online-Banking. Alles bleibt verschlüsselt auf diesem Gerät.'),
+    h('div', { class: 'btns center' },
+      h('button', { class: 'btn primary', onclick: () => accountForm() }, icon('plus'), 'Erstes Konto anlegen'),
+      h('button', { class: 'btn', onclick: bankInfo }, icon('info'), 'Wie verbinde ich meine Bank?'),
+      h('button', { class: 'btn ghost', onclick: () => { loadDemo(); commit(); toast('Beispieldaten geladen. Entfernen unter Einstellungen → Daten.'); } }, icon('sparkle'), 'Mit Beispieldaten ausprobieren'))));
+}
+function bankInfo() {
+  modal('Konten verbinden – ohne Cloud', h('div', { class: 'prose' },
+    h('p', null, h('b', null, 'Warum keine automatische Live-Verbindung? '), 'Automatischer Kontoabruf (PSD2 / Open Banking) funktioniert nur über lizenzierte Drittanbieter. Deine Bankzugangsdaten und Umsätze würden dabei über deren Server laufen – das widerspricht dem Grundsatz „Daten nur auf meinem Gerät“.'),
+    h('p', null, h('b', null, 'So geht’s stattdessen:')),
+    h('ol', null,
+      h('li', null, 'Im Online-Banking deiner Bank die Umsatzliste öffnen und als CSV exportieren (meist „Export“, „Download“ oder „CSV“ in der Umsatzanzeige).'),
+      h('li', null, 'Hier unter „Import“ das Konto wählen und die Datei laden.'),
+      h('li', null, 'Spalten einmalig zuordnen – die Zuordnung wird pro Konto gespeichert. Doppelte Umsätze werden automatisch erkannt.')),
+    h('p', null, h('b', null, 'Depot, Krypto, Immobilie: '), 'Öffne das Konto und nutze „Wert aktualisieren“, um den aktuellen Gesamtwert einzutragen. Die Wertänderung wird als Bewertung gebucht und nicht als Einnahme/Ausgabe gezählt.')),
+    [{ label: 'Verstanden', cls: 'primary', onclick: c => c() }]);
+}
+
+// ===== Accounts =====
+function accountsView() {
+  const b = balances();
+  const v = h('div', { class: 'view' },
+    h('div', { class: 'row-between' }, h('p', { class: 'muted' }, 'Konten, Depots, Sachwerte und Schulden'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => go('import') }, icon('upload'), 'CSV-Import'), h('button', { class: 'btn primary', onclick: () => accountForm() }, icon('plus'), 'Konto'))));
+  if (!S.accounts.length) { v.append(card(null, h('div', { class: 'empty' }, 'Noch keine Konten. Lege dein erstes Konto an.'))); return v; }
+  for (const [g, gl] of Object.entries(GROUPS)) {
+    const accs = S.accounts.filter(a => TYPES[a.type].group === g);
+    if (!accs.length) continue;
+    const sum = accs.reduce((x, a) => x + b[a.id], 0);
+    v.append(card(gl, h('div', { class: 'acc-list' }, accs.sort((a, c) => Math.abs(b[c.id]) - Math.abs(b[a.id])).map(a => {
+      const bar = h('span', { class: 'acc-bar' }); bar.style.background = TYPES[a.type].color;
+      return h('button', { class: 'acc-row', onclick: () => go('account', { id: a.id }) }, bar,
+        h('span', { class: 'acc-main' }, h('span', { class: 'acc-name' }, a.name), h('span', { class: 'acc-sub' }, [TYPES[a.type].label, a.institution].filter(Boolean).join(' · '))),
+        M(b[a.id], signCls(b[a.id]) === 'neg' ? 'neg' : ''), icon('chevr', 'dim'));
+    })), M(sum, 'card-sum ' + (sum < 0 ? 'neg' : '')), 'flush'));
+  }
+  return v;
+}
+function accountForm(acc) {
+  const isNew = !acc;
+  const a = acc || { type: 'checking', name: '', institution: '', openDate: today(), openBalance: 0 };
+  const name = h('input', { value: a.name, maxlength: 60, placeholder: 'z. B. Girokonto', required: true });
+  const inst = h('input', { value: a.institution || '', maxlength: 60, placeholder: 'Bank / Anbieter (optional)' });
+  const type = select(Object.entries(TYPES).map(([k, t]) => [k, t.label]), a.type);
+  const bal = h('input', { inputmode: 'decimal', placeholder: '0,00', value: isNew ? '' : centsToInput(TYPES[a.type].liability ? Math.abs(a.openBalance) : a.openBalance) });
+  const date = h('input', { type: 'date', value: a.openDate });
+  const balField = field('Kontostand', bal, isNew ? 'Stand zum Stichtag. Spätere Bewegungen kommen per Import oder manuell dazu.' : 'Anfangsbestand zum Stichtag.');
+  const updLbl = () => { balField.firstChild.textContent = TYPES[type.value].liability ? 'Offener Betrag (Schulden)' : (isNew ? 'Aktueller Kontostand / Wert' : 'Anfangsbestand'); };
+  type.addEventListener('change', updLbl); updLbl();
+  const err = h('div', { class: 'form-err' });
+  const body = h('div', { class: 'form' }, field('Name', name), h('div', { class: 'two' }, field('Art', type), field('Institut', inst)), h('div', { class: 'two' }, balField, field('Stichtag', date)), err);
+  const actions = [];
+  if (!isNew) actions.push({ label: 'Löschen', cls: 'danger left', onclick: async c => {
+    const n = S.tx.filter(t => t.accountId === a.id).length;
+    if (!await confirmDlg('Konto löschen?', `„${a.name}“ und ${n} zugehörige Umsätze werden endgültig gelöscht.`, 'Endgültig löschen', true)) return;
+    const links = new Set(S.tx.filter(t => t.accountId === a.id && t.link).map(t => t.link));
+    S.tx = S.tx.filter(t => t.accountId !== a.id && !(t.link && links.has(t.link)));
+    S.accounts = S.accounts.filter(x => x.id !== a.id);
+    c(); view = { name: 'accounts', p: {} }; commit(); toast('Konto gelöscht.');
+  } });
+  actions.push({ label: 'Abbrechen', onclick: c => c() });
+  actions.push({ label: isNew ? 'Anlegen' : 'Speichern', cls: 'primary', onclick: c => {
+    const nm = name.value.trim(); if (!nm) { err.textContent = 'Bitte einen Namen eingeben.'; return; }
+    let cents = bal.value.trim() ? parseMoney(bal.value) : 0;
+    if (isNaN(cents)) { err.textContent = 'Ungültiger Betrag.'; return; }
+    if (!date.value) { err.textContent = 'Bitte ein Datum wählen.'; return; }
+    if (TYPES[type.value].liability) cents = -Math.abs(cents);
+    const data = { name: nm, institution: inst.value.trim(), type: type.value, openBalance: cents, openDate: date.value };
+    if (isNew) { const na = { id: uid(), ...data }; S.accounts.push(na); c(); idx(); view = { name: 'account', p: { id: na.id } }; commit(); toast('Konto angelegt.'); }
+    else { Object.assign(a, data); c(); commit(); toast('Gespeichert.'); }
+  } });
+  modal(isNew ? 'Neues Konto' : 'Konto bearbeiten', body, actions);
+}
+function accountView(a) {
+  const bal = balances()[a.id];
+  const txs = S.tx.filter(t => t.accountId === a.id).sort(txSort);
+  const bar = h('span', { class: 'acc-bar big' }); bar.style.background = TYPES[a.type].color;
+  const list = h('div', { class: 'tx-list' });
+  renderTxList(list, txs, false);
+  const ym = today().slice(0, 7);
+  let inc = 0, exp = 0;
+  for (const t of txs) if (t.date.startsWith(ym) && catMap[t.cat]?.kind !== 'neutral') { if (t.amount > 0) inc += t.amount; else exp += t.amount; }
+  return h('div', { class: 'view' },
+    h('section', { class: 'card acc-head' },
+      h('div', { class: 'acc-head-l' }, bar, h('div', null, h('span', { class: 'eyebrow' }, [TYPES[a.type].label, a.institution].filter(Boolean).join(' · ')), h('div', { class: 'big money ' + (bal < 0 ? 'neg' : '') }, money(bal)),
+        h('div', { class: 'chips' }, h('span', { class: 'chip pos' }, h('span', { class: 'money' }, money(inc)), ' rein (Monat)'), h('span', { class: 'chip neg' }, h('span', { class: 'money' }, money(exp)), ' raus (Monat)')))),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn primary', onclick: () => txForm(null, a.id) }, icon('plus'), 'Umsatz'),
+        h('button', { class: 'btn', onclick: () => valueForm(a) }, icon('refresh'), 'Wert aktualisieren'),
+        h('button', { class: 'btn', onclick: () => { imp = null; go('import', { acc: a.id }); } }, icon('upload'), 'CSV-Import'),
+        h('button', { class: 'btn ghost', onclick: () => accountForm(a) }, icon('edit'), 'Bearbeiten'))),
+    card('Verlauf', lineChart(series(new Set([a.id]), 'all'), { h: 190, label: 'Kontoverlauf', tone: isLiab(a) ? 'down' : null })),
+    card(`Umsätze (${txs.length})`, list, null, 'flush'));
+}
+function valueForm(a) {
+  const cur = balances()[a.id], liab = isLiab(a);
+  const inp = h('input', { inputmode: 'decimal', value: centsToInput(liab ? -cur : cur) });
+  const date = h('input', { type: 'date', value: today() });
+  const err = h('div', { class: 'form-err' });
+  modal('Wert aktualisieren', h('div', { class: 'form' },
+    h('p', { class: 'muted' }, 'Aktuell: ', M(cur)),
+    h('div', { class: 'two' }, field(liab ? 'Neuer Schuldenstand' : 'Neuer Gesamtwert', inp), field('Stichtag', date)),
+    h('p', { class: 'hint' }, 'Die Differenz wird als „Bewertung“ gebucht und zählt nicht als Einnahme oder Ausgabe – ideal für Depots, Krypto, Immobilien oder Tilgungen.'), err),
+    [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Übernehmen', cls: 'primary', onclick: c => {
+      const val = parseMoney(inp.value); if (isNaN(val)) { err.textContent = 'Ungültiger Betrag.'; return; }
+      const target = liab ? -Math.abs(val) : val, diff = target - cur;
+      if (diff) S.tx.push({ id: uid(), accountId: a.id, date: date.value || today(), amount: diff, desc: 'Wertanpassung', cat: sysCat('valuation'), n: seq() });
+      c(); commit(); toast(diff ? 'Wert aktualisiert.' : 'Keine Änderung.');
+    } }]);
+}
+
+// ===== Transactions =====
+function txRow(t, showAcc) {
+  const c = catMap[t.cat], a = accMap[t.accountId];
+  const dot = h('span', { class: 'cat-dot' }); dot.style.background = c ? c.color : 'transparent';
+  if (!c) dot.classList.add('none');
+  return h('button', { class: 'tx-row', onclick: () => txForm(t) }, dot,
+    h('span', { class: 'tx-main' }, h('span', { class: 'tx-desc' }, t.desc || '(ohne Beschreibung)'),
+      h('span', { class: 'tx-sub' }, [showAcc ? fmtDate(t.date) : null, c ? c.name : 'Unkategorisiert', showAcc && a ? a.name : null].filter(Boolean).join(' · '))),
+    h('span', { class: 'money tx-amt ' + (t.amount < 0 ? 'neg' : 'pos') }, (t.amount > 0 ? '+' : '') + money(t.amount)));
+}
+function renderTxList(el, items, showAcc, limit = 150) {
+  el.replaceChildren();
+  if (!items.length) { el.append(h('div', { class: 'empty' }, 'Keine Umsätze gefunden.')); return; }
+  let last = null;
+  for (const t of items.slice(0, limit)) {
+    if (!showAcc && t.date !== last) { el.append(h('div', { class: 'tx-date' }, fmtDateLong(t.date))); last = t.date; }
+    el.append(txRow(t, showAcc));
+  }
+  if (items.length > limit) el.append(h('button', { class: 'btn ghost more', onclick: () => renderTxList(el, items, showAcc, limit + 300) }, `Weitere ${Math.min(300, items.length - limit)} von ${items.length - limit} anzeigen`));
+}
+function txView() {
+  const months = [...new Set(S.tx.map(t => t.date.slice(0, 7)))].sort().reverse();
+  const sumEl = h('div', { class: 'sumline' }), list = h('div', { class: 'tx-list' });
+  const refresh = () => {
+    const ql = txFilter.q.trim().toLowerCase();
+    const items = S.tx.filter(t => (!txFilter.acc || t.accountId === txFilter.acc)
+      && (!txFilter.cat || (txFilter.cat === '__none' ? !t.cat : t.cat === txFilter.cat))
+      && (!txFilter.month || t.date.startsWith(txFilter.month))
+      && (!ql || (t.desc || '').toLowerCase().includes(ql) || (t.note || '').toLowerCase().includes(ql) || money(t.amount).includes(ql))).sort(txSort);
+    let inc = 0, exp = 0; for (const t of items) { if (t.amount > 0) inc += t.amount; else exp += t.amount; }
+    sumEl.replaceChildren(h('b', null, `${items.length} Umsätze`), h('span', { class: 'money pos' }, '+' + money(inc)), h('span', { class: 'money neg' }, money(exp)));
+    renderTxList(list, items, true);
+  };
+  const q = h('input', { type: 'search', placeholder: 'Suchen …', value: txFilter.q, 'aria-label': 'Umsätze durchsuchen', oninput: e => { txFilter.q = e.target.value; refresh(); } });
+  const f = (key, opts) => select(opts, txFilter[key], val => { txFilter[key] = val; refresh(); }, { 'aria-label': key });
+  refresh();
+  return h('div', { class: 'view' },
+    h('div', { class: 'row-between' }, sumEl, h('button', { class: 'btn primary', onclick: () => txForm() }, icon('plus'), 'Umsatz')),
+    h('div', { class: 'filters' }, q,
+      f('acc', [['', 'Alle Konten'], ...S.accounts.map(a => [a.id, a.name])]),
+      f('cat', [['', 'Alle Kategorien'], ['__none', '— Unkategorisiert —'], ...S.categories.map(c => [c.id, c.name])]),
+      f('month', [['', 'Alle Monate'], ...months.map(m => [m, monthLong(m)])])),
+    h('section', { class: 'card flush' }, list));
+}
+function catOptions(sel, kind) {
+  const want = kind === 'in' ? 'income' : kind === 'out' ? 'expense' : 'neutral';
+  const cur = sel.value;
+  const grp = (label, k) => { const cs = S.categories.filter(c => c.kind === k); return cs.length ? h('optgroup', { label }, cs.map(c => h('option', { value: c.id }, c.name))) : null; };
+  const order = [[want === 'income' ? 'Einnahmen' : want === 'expense' ? 'Ausgaben' : 'Neutral', want], ...[['Ausgaben', 'expense'], ['Einnahmen', 'income'], ['Neutral', 'neutral']].filter(x => x[1] !== want)];
+  sel.replaceChildren(h('option', { value: '' }, '— Unkategorisiert —'), ...order.map(([l, k]) => grp(l, k)));
+  sel.value = cur;
+}
+function guessPattern(desc) { return (desc || '').toLowerCase().replace(/[^a-zäöüß0-9 .&-]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^\d+$/.test(w)).slice(0, 2).join(' '); }
+function txForm(t, presetAcc) {
+  if (!S.accounts.length) { toast('Lege zuerst ein Konto an.'); return accountForm(); }
+  const isNew = !t;
+  const linked = t && t.link ? S.tx.find(x => x.link === t.link && x.id !== t.id) : null;
+  let kind = isNew ? 'out' : t.link ? 'transfer' : t.amount < 0 ? 'out' : 'in';
+  const accOpts = S.accounts.map(a => [a.id, a.name]);
+  const accSel = select(accOpts, t ? t.accountId : (presetAcc || S.accounts[0].id));
+  const toSel = select(accOpts, linked ? linked.accountId : (S.accounts.find(a => a.id !== accSel.value) || S.accounts[0]).id);
+  const date = h('input', { type: 'date', value: t ? t.date : today() });
+  const amt = h('input', { inputmode: 'decimal', placeholder: '0,00', value: t ? centsToInput(Math.abs(t.amount)) : '' });
+  const desc = h('input', { maxlength: 300, value: t ? t.desc || '' : '', placeholder: 'z. B. REWE Markt' });
+  const note = h('textarea', { rows: 2, maxlength: 1000, placeholder: 'Notiz (optional)' }); note.value = t?.note || '';
+  const catSel = h('select'); catSel.value = t?.cat || '';
+  catOptions(catSel, kind); catSel.value = t?.cat || '';
+  let catTouched = !isNew;
+  const ruleChk = h('input', { type: 'checkbox' });
+  const ruleInp = h('input', { placeholder: 'Suchbegriff, z. B. rewe' });
+  const ruleBox = h('div', { class: 'rule-box' }, h('label', { class: 'check' }, ruleChk, h('span', null, 'Regel merken: künftige Umsätze mit diesem Begriff automatisch zuordnen')), ruleInp);
+  const catField = field('Kategorie', catSel), toField = field('Auf Konto', toSel);
+  const accField = field('Konto', accSel);
+  const updVis = () => {
+    toField.hidden = kind !== 'transfer'; catField.hidden = kind === 'transfer';
+    accField.firstChild.textContent = kind === 'transfer' ? 'Von Konto' : 'Konto';
+    ruleBox.hidden = kind === 'transfer' || !catSel.value || (!isNew && t.cat === catSel.value);
+    if (!ruleInp.value) ruleInp.value = guessPattern(desc.value);
+  };
+  desc.addEventListener('input', () => { if (!catTouched) { const r = matchRule(desc.value); catSel.value = r || ''; } ruleInp.value = guessPattern(desc.value); updVis(); });
+  catSel.addEventListener('change', () => { catTouched = true; updVis(); });
+  const kinds = isNew ? [['out', 'Ausgabe'], ['in', 'Einnahme'], ['transfer', 'Umbuchung']] : t.link ? [['transfer', 'Umbuchung']] : [['out', 'Ausgabe'], ['in', 'Einnahme']];
+  const segBox = h('div');
+  const drawSeg = () => segBox.replaceChildren(seg(kinds, kind, k => { kind = k; drawSeg(); catOptions(catSel, kind); updVis(); }));
+  drawSeg();
+  const err = h('div', { class: 'form-err' });
+  const body = h('div', { class: 'form' }, segBox, h('div', { class: 'two' }, field('Betrag', amt), field('Datum', date)), field('Beschreibung', desc), h('div', { class: 'two' }, accField, catField, toField), ruleBox, field('Notiz', note), err);
+  updVis();
+  const actions = [];
+  if (!isNew) actions.push({ label: 'Löschen', cls: 'danger left', onclick: async c => {
+    if (!await confirmDlg('Umsatz löschen?', linked ? 'Beide Seiten der Umbuchung werden gelöscht.' : `„${t.desc || 'Umsatz'}“ wird gelöscht.`, 'Löschen', true)) return;
+    S.tx = S.tx.filter(x => x.id !== t.id && !(t.link && x.link === t.link)); c(); commit(); toast('Gelöscht.');
+  } });
+  actions.push({ label: 'Abbrechen', onclick: c => c() });
+  actions.push({ label: 'Speichern', cls: 'primary', onclick: c => {
+    const cents = Math.abs(parseMoney(amt.value));
+    if (!cents) { err.textContent = 'Bitte einen gültigen Betrag eingeben.'; return; }
+    if (!date.value) { err.textContent = 'Bitte ein Datum wählen.'; return; }
+    const d = desc.value.trim();
+    if (kind === 'transfer') {
+      if (accSel.value === toSel.value) { err.textContent = 'Quell- und Zielkonto müssen verschieden sein.'; return; }
+      const cat = sysCat('transfer'), dd = d || `Umbuchung ${accMap[accSel.value].name} → ${accMap[toSel.value].name}`;
+      if (isNew) { const link = uid(); S.tx.push({ id: uid(), accountId: accSel.value, date: date.value, amount: -cents, desc: dd, cat, link, n: seq(), note: note.value.trim() }, { id: uid(), accountId: toSel.value, date: date.value, amount: cents, desc: dd, cat, link, n: seq(), note: note.value.trim() }); }
+      else {
+        const sign = t.amount < 0 ? -1 : 1;
+        Object.assign(t, { accountId: accSel.value, date: date.value, amount: sign * cents, desc: dd, note: note.value.trim() });
+        if (linked) Object.assign(linked, { accountId: toSel.value, date: date.value, amount: -sign * cents, desc: dd });
+      }
+    } else {
+      const data = { accountId: accSel.value, date: date.value, amount: kind === 'out' ? -cents : cents, desc: d, cat: catSel.value || null, note: note.value.trim() };
+      if (isNew) S.tx.push({ id: uid(), n: seq(), ...data }); else Object.assign(t, data);
+      if (!ruleBox.hidden && ruleChk.checked && ruleInp.value.trim() && catSel.value) S.rules.unshift({ id: uid(), match: ruleInp.value.trim().toLowerCase(), cat: catSel.value });
+    }
+    c(); commit(); toast(isNew ? 'Umsatz gespeichert.' : 'Gespeichert.');
+  } });
+  modal(isNew ? 'Neuer Umsatz' : 'Umsatz bearbeiten', body, actions);
+}
+
+// ===== Budgets =====
+function budgetView() {
+  const cur = today().slice(0, 7), ym = budgetMonth || cur;
+  const st = monthStats(ym);
+  const exps = S.categories.filter(c => c.kind === 'expense');
+  const totalEl = h('div', { class: 'budget-total' });
+  const updTotal = () => {
+    let bud = 0, spent = 0;
+    for (const c of exps) if (S.budgets[c.id]) { bud += S.budgets[c.id]; spent += Math.max(0, st.byCat[c.id] || 0); }
+    const p = bud ? spent / bud : 0;
+    const fill = h('i', { class: p > 1 ? 'over' : p > .85 ? 'warn' : '' }); fill.style.width = Math.min(100, p * 100) + '%';
+    totalEl.replaceChildren(
+      h('div', { class: 'stats' }, stat('Budget gesamt', M(bud)), stat('Davon ausgegeben', M(spent, spent > bud && bud ? 'neg' : '')), stat('Übrig', M(bud - spent, bud - spent < 0 ? 'neg' : 'pos')), stat('Ausgaben gesamt', M(st.exp))),
+      h('div', { class: 'progress lg' }, fill));
+  };
+  const rows = exps.map(c => {
+    const spent = Math.max(0, st.byCat[c.id] || 0);
+    const prog = h('div', { class: 'progress' }), info = h('span', { class: 'b-info' });
+    const upd = () => {
+      const bud = S.budgets[c.id] || 0, p = bud ? spent / bud : 0;
+      const fill = h('i', { class: !bud ? 'none' : p > 1 ? 'over' : p > .85 ? 'warn' : '' });
+      fill.style.width = (bud ? Math.min(100, p * 100) : spent ? 100 : 0) + '%';
+      prog.replaceChildren(fill);
+      info.replaceChildren(bud ? h('span', { class: 'money ' + (bud - spent < 0 ? 'neg' : 'muted') }, bud - spent < 0 ? `${money(spent - bud)} drüber` : `${money(bud - spent)} übrig`) : h('span', { class: 'muted' }, 'kein Budget'));
+    };
+    const inp = h('input', { inputmode: 'decimal', class: 'b-inp', placeholder: '–', value: S.budgets[c.id] ? centsToInput(S.budgets[c.id]) : '', 'aria-label': `Budget ${c.name}`,
+      onchange: e => {
+        const val = parseMoney(e.target.value);
+        if (isNaN(val) || val === 0) { delete S.budgets[c.id]; e.target.value = ''; } else { S.budgets[c.id] = Math.abs(val); e.target.value = centsToInput(Math.abs(val)); }
+        save(); upd(); updTotal();
+      } });
+    upd();
+    return h('div', { class: 'b-row' }, swatch(c.color), h('div', { class: 'b-main' }, h('div', { class: 'b-top' }, h('b', null, c.name), h('span', { class: 'money' }, money(spent))), prog, info), inp);
+  });
+  updTotal();
+  return h('div', { class: 'view' },
+    h('div', { class: 'row-between' },
+      h('div', { class: 'month-nav' },
+        h('button', { class: 'icon-btn', 'aria-label': 'Vorheriger Monat', onclick: () => { budgetMonth = addMonths(ym, -1); render(); } }, icon('back')),
+        h('b', null, monthLong(ym)),
+        h('button', { class: 'icon-btn', 'aria-label': 'Nächster Monat', disabled: ym >= cur, onclick: () => { budgetMonth = addMonths(ym, 1); render(); } }, icon('chevr'))),
+      h('p', { class: 'muted small' }, 'Monatsbudget je Kategorie – gilt für jeden Monat.')),
+    card(null, totalEl),
+    card('Kategorien', h('div', { class: 'b-list' }, rows), h('span', { class: 'muted small' }, 'Budget / Monat')));
+}
+
+// ===== CSV import =====
+const GUESS = {
+  date: [/^buchungstag/i, /^buchungsdatum/i, /^buchung$/i, /^datum/i, /date/i, /^valuta/i, /wertstellung/i],
+  amount: [/^betrag/i, /amount/i, /^umsatz/i, /betrag/i],
+  debit: [/^soll/i, /debit/i, /belastung/i, /ausgang/i],
+  credit: [/^haben/i, /credit/i, /gutschrift/i, /eingang/i],
+  d1: [/empf(ä|ae)nger/i, /auftraggeber/i, /beg(ü|ue)nstigter/i, /zahlungspflichtige/i, /^name/i, /payee/i, /gegen/i, /h(ä|ae)ndler/i, /merchant/i],
+  d2: [/verwendungszweck/i, /beschreibung/i, /description/i, /buchungstext/i, /purpose/i, /details/i, /memo/i, /text/i],
+};
+function guessMap(headers) {
+  const used = new Set(), m = {};
+  for (const k of ['date', 'amount', 'debit', 'credit', 'd1', 'd2']) {
+    m[k] = -1;
+    for (const re of GUESS[k]) { const i = headers.findIndex((hd, j) => !used.has(j) && re.test(hd.trim())); if (i > -1) { m[k] = i; used.add(i); break; } }
+  }
+  if (m.amount > -1) { m.debit = -1; m.credit = -1; }
+  return m;
+}
+function analyzeImport() {
+  imp.delim = imp.delimForced || detectDelim(imp.text);
+  imp.rows = parseCSV(imp.text, imp.delim);
+  const [len] = modeLen(imp.rows);
+  const saved = accMap[imp.accId]?.importMap;
+  if (imp.headerForced == null) imp.header = Math.max(0, imp.rows.findIndex(r => r.length === len));
+  else imp.header = imp.headerForced;
+  const headers = (imp.rows[imp.header] || []).map((x, i) => x.trim() || `Spalte ${i + 1}`);
+  imp.headers = headers;
+  if (saved && saved.sig === headers.join('|')) { imp.map = { ...saved.map }; imp.invert = !!saved.invert; imp.usedSaved = true; }
+  else { imp.map = guessMap(headers); imp.usedSaved = false; }
+}
+function buildImport() {
+  const m = imp.map, out = [];
+  const existing = {};
+  const key = (date, amount, desc) => `${date}|${amount}|${(desc || '').toLowerCase().replace(/\s+/g, ' ').trim()}`;
+  for (const t of S.tx) if (t.accountId === imp.accId) { const k = key(t.date, t.amount, t.desc); existing[k] = (existing[k] || 0) + 1; }
+  for (const r of imp.rows.slice(imp.header + 1)) {
+    const date = m.date > -1 ? parseDate(r[m.date]) : null;
+    let amount = NaN;
+    if (m.amount > -1) amount = parseMoney(r[m.amount]);
+    else if (m.debit > -1 || m.credit > -1) {
+      const cr = m.credit > -1 ? parseMoney(r[m.credit]) : NaN, db = m.debit > -1 ? parseMoney(r[m.debit]) : NaN;
+      if (!isNaN(cr) || !isNaN(db)) amount = (isNaN(cr) ? 0 : Math.abs(cr)) - (isNaN(db) ? 0 : Math.abs(db));
+    }
+    if (imp.invert && !isNaN(amount)) amount = -amount;
+    const desc = [m.d1 > -1 ? r[m.d1] : '', m.d2 > -1 ? r[m.d2] : ''].map(x => (x || '').trim()).filter(Boolean).join(' – ').replace(/\s+/g, ' ').slice(0, 300);
+    let status = 'new';
+    if (!date || isNaN(amount)) status = 'err';
+    else { const k = key(date, amount, desc); if (existing[k] > 0) { existing[k]--; status = 'dup'; } }
+    out.push({ date, amount, desc, cat: status === 'err' ? null : matchRule(desc), status });
+  }
+  return out;
+}
+function importView() {
+  if (!S.accounts.length) return h('div', { class: 'view' }, card(null, h('div', { class: 'empty' }, h('p', null, 'Lege zuerst ein Konto an, in das importiert werden soll.'), h('button', { class: 'btn primary', onclick: () => accountForm() }, icon('plus'), 'Konto anlegen'))));
+  if (!imp) imp = { accId: view.p.acc && accMap[view.p.acc] ? view.p.acc : S.accounts[0].id, text: null };
+  const body = h('div', { class: 'imp-body' });
+  const loadText = (text, name) => { imp.text = text; imp.fileName = name; imp.delimForced = null; imp.headerForced = null; analyzeImport(); draw(); };
+  const step1 = card('1 · Konto und Datei wählen', h('div', { class: 'form' },
+    h('div', { class: 'two' },
+      field('Importieren in Konto', select(S.accounts.map(a => [a.id, a.name]), imp.accId, v => { imp.accId = v; if (imp.text) { imp.headerForced = null; analyzeImport(); } draw(); })),
+      field('CSV-Datei', h('div', { class: 'btns' },
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+          const f = await pickFile('.csv,.txt,text/csv,text/plain');
+          if (!f) return;
+          if (f.size > 25e6) { toast('Datei ist zu groß (max. 25 MB).', 'err'); return; }
+          loadText(decodeText(await f.arrayBuffer()), f.name);
+        } }, icon('upload'), 'Datei wählen'),
+        h('button', { class: 'btn', type: 'button', onclick: () => {
+          const ta = h('textarea', { rows: 10, placeholder: 'CSV-Inhalt hier einfügen …', class: 'mono' });
+          modal('CSV einfügen', ta, [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Übernehmen', cls: 'primary', onclick: c => { if (ta.value.trim()) { c(); loadText(ta.value, 'Eingefügter Text'); } } }]);
+        } }, 'Text einfügen')))),
+    h('p', { class: 'hint' }, 'Die Datei wird nur lokal im Browser gelesen – sie verlässt dein Gerät nicht. ', h('button', { class: 'link', type: 'button', onclick: bankInfo }, 'Wo finde ich den CSV-Export?'))));
+  function draw() {
+    if (!imp.text) { body.replaceChildren(); return; }
+    if (!imp.rows.length) { body.replaceChildren(card(null, h('p', { class: 'form-err' }, 'Die Datei enthält keine lesbaren Zeilen.'))); return; }
+    const colOpts = [['-1', '— keine —'], ...imp.headers.map((hd, i) => [String(i), hd])];
+    const colSel = (k) => select(colOpts, String(imp.map[k]), v => { imp.map[k] = +v; if (k === 'amount' && +v > -1) { imp.map.debit = -1; imp.map.credit = -1; } if ((k === 'debit' || k === 'credit') && +v > -1) imp.map.amount = -1; draw(); });
+    const items = buildImport();
+    const nNew = items.filter(i => i.status === 'new').length, nDup = items.filter(i => i.status === 'dup').length, nErr = items.filter(i => i.status === 'err').length;
+    const sample = items.slice(0, 12);
+    const step2 = card('2 · Spalten zuordnen', h('div', { class: 'form' },
+      imp.usedSaved ? h('div', { class: 'banner ok' }, icon('shield'), 'Gespeicherte Zuordnung für dieses Konto verwendet.') : null,
+      h('p', { class: 'muted small' }, `${imp.fileName} · ${imp.rows.length} Zeilen · Trennzeichen „${imp.delim === '\t' ? 'Tab' : imp.delim}“`),
+      h('div', { class: 'grid3' },
+        field('Trennzeichen', select([[';', 'Semikolon ;'], [',', 'Komma ,'], ['\t', 'Tabulator'], ['|', 'Senkrechtstrich |']], imp.delim, v => { imp.delimForced = v; imp.headerForced = null; analyzeImport(); draw(); })),
+        field('Kopfzeile ist Zeile', h('input', { type: 'number', min: 1, max: imp.rows.length, value: imp.header + 1, onchange: e => { imp.headerForced = Math.max(0, Math.min(imp.rows.length - 1, (+e.target.value || 1) - 1)); analyzeImport(); draw(); } })),
+        field('Datum *', colSel('date')),
+        field('Betrag', colSel('amount'), 'oder Soll/Haben getrennt:'),
+        field('Soll (Ausgang)', colSel('debit')),
+        field('Haben (Eingang)', colSel('credit')),
+        field('Empfänger / Name', colSel('d1')),
+        field('Verwendungszweck', colSel('d2'))),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: imp.invert, onchange: e => { imp.invert = e.target.checked; draw(); } }), h('span', null, 'Vorzeichen umkehren (z. B. wenn Ausgaben in der Datei positiv sind)'))));
+    const table = h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Beschreibung'), h('th', null, 'Kategorie'), h('th', { class: 'r' }, 'Betrag'), h('th', null, 'Status'))),
+      h('tbody', null, sample.map(i => h('tr', { class: i.status }, h('td', null, i.date ? fmtDate(i.date) : '?'), h('td', { class: 'ellip' }, i.desc || '—'), h('td', null, catMap[i.cat]?.name || '—'),
+        h('td', { class: 'r money ' + (i.amount < 0 ? 'neg' : 'pos') }, isNaN(i.amount) ? '?' : money(i.amount)),
+        h('td', null, h('span', { class: 'pill ' + i.status }, { new: 'Neu', dup: 'Duplikat', err: 'Übersprungen' }[i.status])))))));
+    const step3 = card('3 · Vorschau & Import', h('div', { class: 'form' },
+      h('div', { class: 'chips' }, h('span', { class: 'chip pos' }, `${nNew} neu`), h('span', { class: 'chip' }, `${nDup} Duplikate`), h('span', { class: 'chip ' + (nErr ? 'neg' : '') }, `${nErr} nicht lesbar`)),
+      table,
+      nErr && !nNew ? h('p', { class: 'form-err' }, 'Keine Zeile konnte gelesen werden – prüfe Kopfzeile und Spaltenzuordnung (Datum + Betrag sind Pflicht).') : null,
+      h('div', { class: 'btns' }, h('button', { class: 'btn primary', disabled: !nNew, onclick: () => {
+        const a = accMap[imp.accId];
+        for (const i of items) if (i.status === 'new') S.tx.push({ id: uid(), accountId: a.id, date: i.date, amount: i.amount, desc: i.desc, cat: i.cat, n: seq(), imported: true });
+        a.importMap = { sig: imp.headers.join('|'), map: { ...imp.map }, invert: !!imp.invert };
+        const id = a.id; imp = null; view = { name: 'account', p: { id } }; commit(); window.scrollTo(0, 0);
+        toast(`${nNew} Umsätze importiert${nDup ? `, ${nDup} Duplikate übersprungen` : ''}.`);
+      } }, icon('download'), `${nNew} Umsätze importieren`))));
+    body.replaceChildren(step2, step3);
+  }
+  draw();
+  return h('div', { class: 'view' }, step1, body);
+}
+
+// ===== Settings =====
+function settingsView() {
+  const st = S.settings;
+  const set = (k, v, rerender) => { st[k] = v; save(); if (rerender) render(); };
+  const sec = card('Sicherheit', h('div', { class: 'form' },
+    h('div', { class: 'two' },
+      field('Automatisch sperren nach Inaktivität', select([['1', '1 Minute'], ['2', '2 Minuten'], ['5', '5 Minuten'], ['10', '10 Minuten'], ['15', '15 Minuten'], ['30', '30 Minuten'], ['0', 'Nie (nicht empfohlen)']], String(st.autoLockMin), v => set('autoLockMin', +v))),
+      field('Sperren, wenn App im Hintergrund', select([['0', 'Sofort'], ['30', 'Nach 30 Sekunden'], ['120', 'Nach 2 Minuten'], ['-1', 'Nie']], String(st.lockOnHideSec), v => set('lockOnHideSec', +v)))),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: meta.wipeAfter, onchange: async e => {
+      if (e.target.checked && !await confirmDlg('Selbstlöschung aktivieren?', 'Nach 10 falschen Passwort-Eingaben in Folge wird der Tresor auf diesem Gerät unwiderruflich gelöscht. Ohne Backup sind die Daten dann weg.', 'Aktivieren', true)) { e.target.checked = false; return; }
+      meta.wipeAfter = e.target.checked; await Vault.setMeta(meta); toast(meta.wipeAfter ? 'Selbstlöschung aktiviert.' : 'Selbstlöschung deaktiviert.');
+    } }), h('span', null, 'Tresor nach 10 Fehlversuchen löschen (Selbstzerstörung)')),
+    h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: changePassword }, icon('lock'), 'Master-Passwort ändern'), h('button', { class: 'btn', onclick: () => lock() }, icon('lock'), 'Jetzt sperren')),
+    h('details', { class: 'sec-details' }, h('summary', null, 'Wie ist die App abgesichert?'),
+      h('ul', { class: 'prose' },
+        h('li', null, h('b', null, 'Verschlüsselung: '), 'Alle Daten werden mit AES-256-GCM verschlüsselt (authentifiziert – Manipulation wird erkannt). Bei jedem Speichern gibt es einen neuen Zufalls-IV.'),
+        h('li', null, h('b', null, 'Schlüssel: '), 'Wird per PBKDF2-SHA256 mit 600.000 Iterationen und zufälligem Salt aus deinem Master-Passwort abgeleitet, ist nicht exportierbar und existiert nur im Arbeitsspeicher, solange der Tresor offen ist.'),
+        h('li', null, h('b', null, 'Kein Netzwerk: '), 'Eine strikte Content-Security-Policy (connect-src \'none\') verbietet dem Browser jede Netzwerkverbindung aus der App. Keine Cloud, keine Analytics, keine externen Skripte, Schriften oder Bilder.'),
+        h('li', null, h('b', null, 'Code-Integrität: '), 'Nur das per SHA-256-Hash freigegebene Skript darf laufen; Trusted Types verhindern DOM-Injection (XSS).'),
+        h('li', null, h('b', null, 'Brute-Force-Schutz: '), 'Wachsende Wartezeit nach Fehlversuchen, optionale Selbstlöschung.'),
+        h('li', null, h('b', null, 'Sichtschutz: '), 'Auto-Sperre, Unschärfe beim App-Wechsel, Privatmodus (Auge-Symbol) zum Verbergen aller Beträge.'),
+        h('li', null, h('b', null, 'Grenzen: '), 'Ein kompromittiertes Gerät (Malware, Keylogger) oder ein schwaches Passwort kann keine App vollständig schützen. Halte Betriebssystem und Browser aktuell und nutze eine Geräte-PIN.')))));
+
+  const persistEl = h('span', { class: 'muted' }, 'wird geprüft …');
+  navigator.storage?.persisted?.().then(p => persistEl.replaceChildren(p ? h('span', { class: 'pos' }, 'dauerhaft geschützt ✓') : h('span', { class: 'warn' }, 'Browser darf Daten bei Speichermangel löschen'))).catch(() => persistEl.textContent = 'unbekannt');
+  const hasDemo = S.accounts.some(a => a.demo);
+  const data = card('Daten & Backup', h('div', { class: 'form' },
+    h('p', { class: 'muted' }, 'Deine Daten existieren nur auf diesem Gerät. Erstelle regelmäßig ein verschlüsseltes Backup – damit kannst du auch Daten zwischen PC und Handy übertragen.'),
+    h('div', { class: 'kv' }, h('span', null, 'Letztes Backup'), h('b', null, st.lastBackup ? fmtDate(st.lastBackup.slice(0, 10)) : 'noch nie')),
+    h('div', { class: 'kv' }, h('span', null, 'Speicher'), persistEl),
+    h('div', { class: 'kv' }, h('span', null, 'Umfang'), h('b', null, `${S.accounts.length} Konten · ${S.tx.length} Umsätze`)),
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn primary', onclick: exportBackup }, icon('download'), 'Verschlüsseltes Backup speichern'),
+      h('button', { class: 'btn', onclick: importBackup }, icon('upload'), 'Backup wiederherstellen'),
+      h('button', { class: 'btn', onclick: () => go('import') }, icon('upload'), 'CSV-Import'),
+      navigator.storage?.persist ? h('button', { class: 'btn ghost', onclick: async () => { const ok = await navigator.storage.persist(); toast(ok ? 'Speicher ist jetzt dauerhaft.' : 'Der Browser hat abgelehnt. Tipp: App installieren (Zum Startbildschirm hinzufügen).'); render(); } }, 'Dauerhaften Speicher anfordern') : null),
+    hasDemo ? h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: async () => {
+      if (!await confirmDlg('Beispieldaten entfernen?', 'Alle Beispielkonten und ihre Umsätze werden gelöscht. Deine eigenen Daten bleiben erhalten.', 'Entfernen', true)) return;
+      const ids = new Set(S.accounts.filter(a => a.demo).map(a => a.id));
+      S.accounts = S.accounts.filter(a => !ids.has(a.id)); S.tx = S.tx.filter(t => !ids.has(t.accountId)); S.budgets = {};
+      commit(); toast('Beispieldaten entfernt.');
+    } }, icon('trash'), 'Beispieldaten entfernen')) : null,
+    h('div', { class: 'danger-zone' }, h('div', null, h('b', null, 'Alles löschen'), h('p', { class: 'muted small' }, 'Löscht den Tresor auf diesem Gerät unwiderruflich.')),
+      h('button', { class: 'btn danger', onclick: wipeAll }, icon('trash'), 'Tresor löschen'))));
+
+  const look = card('Darstellung', h('div', { class: 'form' }, h('div', { class: 'two' },
+    field('Design', select([['auto', 'Automatisch (System)'], ['light', 'Hell'], ['dark', 'Dunkel']], st.theme, v => { set('theme', v); applyTheme(v); })),
+    field('Währung', select([['EUR', 'Euro (€)'], ['CHF', 'Schweizer Franken (CHF)'], ['USD', 'US-Dollar ($)'], ['GBP', 'Britisches Pfund (£)']], st.currency, v => { setCurrency(v); set('currency', v, true); }), 'Nur Anzeige – es findet keine Umrechnung statt.'))));
+
+  const catList = h('div', { class: 'cat-list' });
+  const drawCats = () => catList.replaceChildren(...S.categories.map(c => h('div', { class: 'cat-row' },
+    h('input', { type: 'color', value: c.color, 'aria-label': 'Farbe', onchange: e => { c.color = e.target.value; save(); } }),
+    h('input', { value: c.name, maxlength: 40, 'aria-label': 'Name', onchange: e => { const v = e.target.value.trim(); if (v) { c.name = v; save(); idx(); } else e.target.value = c.name; } }),
+    c.sys ? h('span', { class: 'pill' }, 'System') : select([['expense', 'Ausgabe'], ['income', 'Einnahme'], ['neutral', 'Neutral']], c.kind, v => { c.kind = v; save(); }),
+    c.sys ? h('span') : h('button', { class: 'icon-btn', 'aria-label': `${c.name} löschen`, onclick: async () => {
+      const n = S.tx.filter(t => t.cat === c.id).length;
+      if (!await confirmDlg('Kategorie löschen?', `„${c.name}“ wird gelöscht. ${n} Umsätze werden unkategorisiert.`, 'Löschen', true)) return;
+      S.categories = S.categories.filter(x => x.id !== c.id); S.tx.forEach(t => { if (t.cat === c.id) t.cat = null; });
+      S.rules = S.rules.filter(r => r.cat !== c.id); delete S.budgets[c.id]; idx(); save(); drawCats(); drawRules();
+    } }, icon('trash')))));
+  const cats = card('Kategorien', h('div', null, catList, h('button', { class: 'btn small', onclick: () => { S.categories.splice(S.categories.findIndex(c => c.kind === 'neutral'), 0, { id: uid(), name: 'Neue Kategorie', kind: 'expense', color: '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0') }); idx(); save(); drawCats(); drawRules(); } }, icon('plus'), 'Kategorie')), null, 'span2');
+
+  const ruleList = h('div', { class: 'rule-list' });
+  const catOpts = () => S.categories.filter(c => !c.sys).map(c => [c.id, c.name]);
+  const drawRules = () => ruleList.replaceChildren(...(S.rules.length ? S.rules.map((r, i) => h('div', { class: 'rule-row' },
+    h('input', { value: r.match, 'aria-label': 'Suchbegriffe', placeholder: 'begriff1|begriff2', onchange: e => { r.match = e.target.value.trim().toLowerCase(); save(); } }),
+    h('span', { class: 'muted' }, '→'),
+    select(catOpts(), r.cat, v => { r.cat = v; save(); }),
+    h('button', { class: 'icon-btn', 'aria-label': 'Regel löschen', onclick: () => { S.rules.splice(i, 1); save(); drawRules(); } }, icon('trash')))) : [h('div', { class: 'empty' }, 'Keine Regeln.')]));
+  const rules = card('Automatische Kategorisierung', h('div', null,
+    h('p', { class: 'muted small' }, 'Enthält die Beschreibung eines Umsatzes einen der Begriffe (mit | getrennt), wird die Kategorie automatisch gesetzt. Die erste passende Regel gewinnt.'),
+    ruleList,
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn small', onclick: () => { S.rules.push({ id: uid(), match: '', cat: catOpts()[0][0] }); save(); drawRules(); } }, icon('plus'), 'Regel'),
+      h('button', { class: 'btn small', onclick: () => { idx(); let n = 0; for (const t of S.tx) if (!t.cat) { const c = matchRule(t.desc); if (c) { t.cat = c; n++; } } save(); toast(`${n} Umsätze kategorisiert.`); } }, icon('refresh'), 'Auf unkategorisierte anwenden'))), null, 'span2');
+  drawCats(); drawRules();
+
+  const about = card('Über', h('div', { class: 'prose' },
+    h('p', null, h('b', null, 'Finanztresor'), ' – lokale, verschlüsselte Finanzübersicht. Funktioniert offline auf PC und Handy.'),
+    h('p', null, h('button', { class: 'link', onclick: bankInfo }, 'Wie verbinde ich meine Bankkonten?'))));
+  return h('div', { class: 'view grid-2' }, sec, data, look, about, cats, rules);
+}
+function changePassword() {
+  const cur = h('input', { type: 'password', autocomplete: 'current-password' });
+  const n1 = h('input', { type: 'password', autocomplete: 'new-password' });
+  const n2 = h('input', { type: 'password', autocomplete: 'new-password' });
+  const err = h('div', { class: 'form-err' });
+  modal('Master-Passwort ändern', h('div', { class: 'form' }, field('Aktuelles Passwort', cur), field('Neues Passwort', n1), strengthMeter(n1), field('Neues Passwort wiederholen', n2),
+    h('p', { class: 'hint' }, 'Alte Backups bleiben mit dem alten Passwort verschlüsselt. Erstelle danach am besten ein neues Backup.'), err),
+    [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Ändern', cls: 'primary', onclick: async c => {
+      err.textContent = '';
+      if (!await Vault.verify(cur.value)) { err.textContent = 'Das aktuelle Passwort ist falsch.'; return; }
+      if (!pwOk(n1.value)) { err.textContent = 'Das neue Passwort ist zu schwach (mind. 12 Zeichen, Stufe „Stark“).'; return; }
+      if (n1.value !== n2.value) { err.textContent = 'Die neuen Passwörter stimmen nicht überein.'; return; }
+      await Vault.changePassword(n1.value, S); c(); toast('Master-Passwort geändert.');
+    } }]);
+}
+async function exportBackup() {
+  try {
+    S.settings.lastBackup = new Date().toISOString();
+    const env = await Vault.exportEnv(S);
+    download(`finanztresor-backup-${today()}.ftbackup`, JSON.stringify(env), 'application/octet-stream');
+    await save(); render();
+    toast('Verschlüsseltes Backup gespeichert. Es kann nur mit deinem aktuellen Master-Passwort geöffnet werden.');
+  } catch (e) { toast('Backup fehlgeschlagen: ' + e.message, 'err'); }
+}
+async function importBackup() {
+  const f = await pickFile('.ftbackup,.json,application/json,application/octet-stream');
+  if (!f) return;
+  let env;
+  try { env = JSON.parse(await f.text()); } catch { toast('Keine gültige Backup-Datei.', 'err'); return; }
+  const pw = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Passwort des Backups' });
+  const err = h('div', { class: 'form-err' });
+  modal('Backup wiederherstellen', h('div', { class: 'form' }, h('p', { class: 'muted' }, `Datei: ${f.name}${env.created ? ' · erstellt ' + fmtDate(String(env.created).slice(0, 10)) : ''}`), field('Master-Passwort zum Zeitpunkt des Backups', pw),
+    h('p', { class: 'hint warn' }, 'Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das Backup ersetzt.'), err),
+    [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Wiederherstellen', cls: 'danger', onclick: async c => {
+      err.textContent = 'Entschlüssele …';
+      try {
+        const st = await Vault.openEnv(env, pw.value);
+        if (!st || !Array.isArray(st.accounts) || !Array.isArray(st.tx)) throw new Error('Backup-Inhalt ist ungültig.');
+        S = migrate(st); setCurrency(S.settings.currency); c(); await save(); view = { name: 'dash', p: {} }; render();
+        toast(`Backup wiederhergestellt: ${S.accounts.length} Konten, ${S.tx.length} Umsätze.`);
+      } catch (e) { err.textContent = e.message; }
+    } }]);
+}
+function wipeAll() {
+  const inp = h('input', { placeholder: 'LÖSCHEN', autocomplete: 'off' });
+  const err = h('div', { class: 'form-err' });
+  modal('Tresor endgültig löschen', h('div', { class: 'form' }, h('p', null, 'Alle Konten, Umsätze und Einstellungen werden von diesem Gerät gelöscht. Das kann nicht rückgängig gemacht werden. Tippe zur Bestätigung LÖSCHEN.'), inp, err),
+    [{ label: 'Abbrechen', onclick: c => c() }, { label: 'Endgültig löschen', cls: 'danger', onclick: async c => {
+      if (inp.value.trim().toUpperCase() !== 'LÖSCHEN') { err.textContent = 'Bitte LÖSCHEN eintippen.'; return; }
+      c(); await Vault.wipe(); meta = { failures: 0, lockUntil: 0, wipeAfter: false }; S = null; clearInterval(lockTimer); render(); toast('Tresor gelöscht.');
+    } }]);
+}
+
+// ===== Demo data =====
+function loadDemo() {
+  const rnd = mulberry32(20261127), R = (a, b) => Math.round((a + rnd() * (b - a)) * 100), pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const t = today(), ym0 = t.slice(0, 7), start = addMonths(ym0, -13) + '-28';
+  const mk = (name, type, institution, bal) => { const a = { id: uid(), name, type, institution, openDate: start, openBalance: Math.round(bal * 100), demo: true }; S.accounts.push(a); return a; };
+  const giro = mk('Girokonto', 'checking', 'Sparkasse', 2400), tg = mk('Tagesgeld', 'savings', 'Direktbank', 8000), dep = mk('ETF-Depot', 'depot', 'Neobroker', 15000),
+    btc = mk('Bitcoin', 'crypto', 'Hardware-Wallet', 1200), cc = mk('Kreditkarte', 'credit', 'Visa', 0), car = mk('Auto', 'vehicle', '', 14500), loan = mk('Studienkredit', 'loan', 'KfW', -9000);
+  idx();
+  const C = n => S.categories.find(c => c.name === n)?.id, umb = sysCat('transfer'), val = sysCat('valuation');
+  const add = (acc, date, cents, desc, cat, link) => { if (date && date <= t) S.tx.push({ id: uid(), accountId: acc.id, date, amount: cents, desc, cat: cat || null, n: seq(), link, demo: true }); };
+  const tr = (from, to, date, cents, desc) => { if (!date || date > t) return; const l = uid(); add(from, date, -cents, desc, umb, l); add(to, date, cents, desc, umb, l); };
+  const bal = id => { let v = S.accounts.find(a => a.id === id).openBalance; for (const x of S.tx) if (x.accountId === id) v += x.amount; return v; };
+  for (let m = -12; m <= 0; m++) {
+    const ym = addMonths(ym0, m), D = d => `${ym}-${pad(d)}`;
+    add(giro, D(1), 325000, 'Gehalt Muster GmbH', C('Gehalt'));
+    add(giro, D(3), -98000, 'Miete Wohnung Lindenstraße', C('Wohnen'));
+    add(giro, D(4), -7800, 'Stadtwerke Strom & Gas', C('Wohnen'));
+    add(giro, D(5), -8640, 'Allianz Versicherung', C('Versicherungen'));
+    add(giro, D(6), -2999, 'Vodafone Handyvertrag', C('Abos & Verträge'));
+    add(cc, D(7), -1399, 'Netflix', C('Abos & Verträge'));
+    add(cc, D(7), -1099, 'Spotify', C('Abos & Verträge'));
+    tr(giro, tg, D(2), 50000, 'Sparrate Tagesgeld');
+    tr(giro, dep, D(2), 40000, 'ETF-Sparplan');
+    tr(giro, loan, D(15), 25000, 'Rate Studienkredit');
+    for (let i = 0; i < 8; i++) add(giro, D(2 + Math.floor(rnd() * 26)), -R(12, 95), pick(['REWE Markt', 'EDEKA', 'ALDI SÜD', 'LIDL', 'Kaufland', 'dm-drogerie markt']), C('Lebensmittel'));
+    for (let i = 0; i < 3; i++) add(cc, D(2 + Math.floor(rnd() * 26)), -R(6, 48), pick(['Lieferando', 'Restaurant Bella Italia', 'Starbucks', 'Bäckerei Schmidt']), C('Restaurant & Café'));
+    for (let i = 0; i < 2; i++) add(giro, D(2 + Math.floor(rnd() * 26)), -R(55, 82), 'Aral Tankstelle', C('Mobilität'));
+    add(giro, D(1), -5800, 'Deutschlandticket', C('Mobilität'));
+    for (let i = 0; i < 2; i++) add(cc, D(2 + Math.floor(rnd() * 26)), -R(15, 130), pick(['Amazon', 'Zalando', 'IKEA', 'MediaMarkt']), C('Shopping'));
+    if (rnd() < .5) add(giro, D(10 + Math.floor(rnd() * 15)), -R(8, 40), 'Apotheke am Markt', C('Gesundheit'));
+    if (rnd() < .6) add(cc, D(10 + Math.floor(rnd() * 15)), -R(20, 90), pick(['Kino', 'Fitnessstudio', 'Konzertkarten', 'Buchhandlung']), null);
+    if (m === -5) add(cc, D(12), -84000, 'Urlaub Ferienwohnung Ostsee', C('Reisen'));
+    if (m === -1) add(giro, D(20), -12000, 'Geschenk Geburtstag', C('Geschenke & Spenden'));
+    if (m === -7) add(giro, D(18), 45000, 'Steuererstattung Finanzamt', C('Sonstige Einnahmen'));
+    const ccSpent = -S.tx.filter(x => x.accountId === cc.id && x.date.startsWith(ym) && !x.link).reduce((a, x) => a + x.amount, 0);
+    tr(giro, cc, D(27), ccSpent, 'Kreditkartenabrechnung');
+    add(tg, D(28), Math.round(bal(tg.id) * 0.0021), 'Zinsen Tagesgeld', C('Zinsen & Dividenden'));
+    add(dep, D(28), Math.round(bal(dep.id) * (rnd() * 0.07 - 0.022)), 'Wertanpassung Depot', val);
+    add(btc, D(28), Math.round(bal(btc.id) * (rnd() * 0.32 - 0.12)), 'Wertanpassung Bitcoin', val);
+    add(car, D(28), -15000, 'Wertverlust Auto', val);
+  }
+  Object.assign(S.budgets, { [C('Lebensmittel')]: 45000, [C('Restaurant & Café')]: 12000, [C('Shopping')]: 15000, [C('Mobilität')]: 20000, [C('Abos & Verträge')]: 6000 });
+}
+
+// ===== Boot =====
+function registerSW() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const url = window.trustedTypes ? trustedTypes.createPolicy('ft-sw', { createScriptURL: u => { if (u !== './sw.js') throw new Error('blocked'); return u; } }).createScriptURL('./sw.js') : './sw.js';
+    navigator.serviceWorker.register(url).catch(() => {});
+  } catch {}
+}
+async function init() {
+  if (window.top !== window.self) { document.body.replaceChildren(h('p', { class: 'frame-block' }, 'Aus Sicherheitsgründen kann Finanztresor nicht eingebettet werden. Bitte direkt öffnen.')); return; }
+  try { const th = localStorage.getItem('ft-theme'); if (th) applyTheme(th); } catch {}
+  if (!window.isSecureContext || !window.crypto?.subtle || !window.indexedDB) {
+    $('#app').replaceChildren(h('div', { class: 'lock' }, h('div', { class: 'lock-card' }, ...brand('Dieser Browser bietet hier keine sichere Verschlüsselung (WebCrypto). Bitte die App über https:// oder direkt als lokale Datei in einem aktuellen Browser öffnen.'))));
+    return;
+  }
+  try { meta = await Vault.getMeta(); } catch {}
+  render();
+  registerSW();
+}
+init();
+
+})();</script>
+</body>
+</html>
